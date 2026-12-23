@@ -1,0 +1,256 @@
+@@CPVPN@@ hostname
+gw01
+@@CPVPN@@ clock
+1794033518 2026 -0500
+@@CPVPN@@ version
+Check Point Gaia R82
+@@CPVPN@@ tlist
+
++-----------------------------------------------+----------------------------------+---------------------+
+| Peer: 10.50.101.101 - Peer01                  | MSA: ffffc9004fd1b030            | i: 1  ref:     3    |
+| Methods: ESP Tunnel AES-256 SHA512            |                                  |                     |
+| Local TS:  192.168.113.0/24                   |                                  |                     |
+| Remote TS: 10.50.201.0/24                     |                                  |                     |
+| MSPI:   80003f (i:  1, p:  0, d:  1)          | Out SPI: c6ece846, In SPI: e27e..|                     |
+| Tunnel created:      Nov  7 01:14:34          | IPsec                            |                     |
+| Tunnel expiration:   Nov  7 02:14:34          | Connected                        |                     |
++-----------------------------------------------+----------------------------------+---------------------+
+
+(1) Site-to-Site tunnels are up:
+IPsec           1
+NAT-T           0
+
+(0) Number of Active Clients:
+NAT-T           0
+Visitor Mode    0
+SSL             0
+L2TP            0
+strongSwan      0
+Android         0
+iOS             0
+
+@@CPVPN@@ ike
+
+
+
+Peer 10.50.101.101 , Peer01 SAs:
+
+	IKEv2 SA <123eabc8ccff62d2,44d25f2166bf9c4d>
+@@CPVPN@@ cpstat
+
+Encrypted packets:                            7
+Decrypted packets:                            7
+Encryption errors:                            52
+Decryption errors:                            0
+Connection related errors:                    0
+Product:                                      IPSec VPN
+Major version:                                6
+Minor version:                                0
+Kernel build num.:                            998000029
+IKE current SAs:                              1
+IKE current SAs initiated by me:              0
+IKE current SAs initiated by peer:            1
+IKE max concurrent SAs:                       4
+IKE max concurrent SAs initiated by me:       2
+IKE max concurrent SAs initiated by peer:     4
+IKE total SAs:                                453
+IKE total SAs initiated by me:                249
+IKE total SAs initiated by peer:              204
+IKE total SA attempts:                        0
+IKE total SA attempts initiated by me:        0
+IKE total SA attempts initiated by peer:      0
+IKE current ongoing SA negotiations:          0
+IKE max concurrent SA negotiations:           0
+IKE no response from peer (initiator errors): 13
+IKE total failures (initiator errors):        0
+IKE total failures (responder errors):        0
+IKE total failures (initiator + responder):   0
+IPsec current Inbound SAs:                    1
+IPsec current Outbound SAs:                   1
+IPsec max concurrent Inbound SAs:             23
+IPsec max concurrent Outbound SAs:            3
+IPsec total Inbound SAs:                      434
+IPsec total Outbound SAs:                     434
+IPsec number of VPN-1 peers:                  1
+IPsec maximum number of VPN-1 peers:          2
+IPsec number of VPN-1 RA peers:               0
+IPsec maximum number of VPN-1 RA peers:       0
+IPsec decryption errors:                      0
+IPsec authentication errors:                  0
+IPsec replay errors:                          0
+IPsec Connection related errors:              0
+IPsec unknown SPI errors:                     0
+IPsec other inbound errors:                   0
+IPsec other outbound errors:                  0
+IPsec UDP encrypted packets:                  0
+IPsec UDP decrypted packets:                  0
+IPsec encrypted bytes:                        672
+IPsec decrypted bytes:                        672
+IPsec encrypted packets:                      7
+IPsec decrypted packets:                      7
+IPsec bytes before decompression:             0
+IPsec bytes after decompression:              0
+IPsec bytes decompression overhead:           0
+IPsec packets decompressed:                   0
+IPsec decompression errors:                   0
+IPsec bytes before compression:               0
+IPsec bytes after compression:                0
+IPsec bytes compression overhead:             0
+IPsec bytes non compressible:                 0
+IPsec packets compressed:                     0
+IPsec packets non compressible:               0
+IPsec compression errors:                     0
+HW accel. vendor:                             None
+HW accel. status:                             Off
+HW accel. driver major version:               0
+HW accel. driver minor version:               0
+HW accel. encrypted IPsec packets:            0
+HW accel. decrypted IPsec packets:            0
+HW accel. encrypted IPsec bytes:              0
+HW accel. decrypted IPsec bytes:              0
+HW accel. encryption errors:                  0
+HW accel. decrytpion errors:                  0
+HW accel. context errors:                     0
+IPsec NIC: Number of IPsec NIC's   :          -
+IPsec NIC: Current SA's :                     -
+IPsec NIC: Total SA's   :                     -
+IPsec NIC: Decrypted bytes by NIC  :          -
+IPsec NIC: Encrypted bytes by NIC  :          -
+IPsec NIC: Decrypted packets by NIC:          -
+IPsec NIC: Encrypted packets by NIC:          -
+
+@@CPVPN@@ routing
+localhost:
+-------- vpn_routing --------
+static, id 511
+<0a326565, 0a326565; 0a326565, 00000000, 00000000, 00000005, 00000001, 0a326565, 0a326565>
+<0a326767, 0a326767; 0a326767, 00000000, 00000000, fffffffe, 00000001, 0a326767, 0a326767>
+<0a32c900, 0a32c9ff; 0a326565, 00000000, 00000000, 00000005, 00000001, 0a32c900, 0a32c9ff>
+<c0a87100, c0a871ff; 0a326767, 00000000, 00000000, fffffffe, 00000001, c0a87100, c0a871ff>
+
+@@CPVPN@@ communities
+(
+
+	: (MyIntranet
+	:AdminInfo (
+		:chkpf_uid ("{AFE3A382-FA65-5616-B50F-C230566247C1}")
+		:ClassName (intranet_community)
+		:ngmDomain ()
+		:global_level (0)
+		:ngmFolder ()
+		:table (network_objects)
+		:LastModified (
+			:Time ()
+			:last_modified_utc (0)
+			:By ()
+			:From (localhost)
+		)
+		:CreationTime ()
+		:name (MyIntranet)
+		:icon ("VPNCommunities/Meshed")
+	)
+	:type (intranet_community)
+	:comments ()
+	:color ()
+	:custom_fields ()
+	:name (MyIntranet)
+	:class_pragma ()
+	:id (1)
+	:last_modified (1773237447331)
+	:allow_all_encrypted_traffic (false)
+	:uuid (afe3a382-fa65-5616-b50f-c230566247c1)
+)
+
+	: (VPN-Test01
+	:AdminInfo (
+		:chkpf_uid ("{2B2C8658-D94F-5A6D-9093-1D47EFF21098}")
+		:ClassName (intranet_community)
+		:ngmDomain ()
+		:global_level (0)
+		:ngmFolder ()
+		:table (network_objects)
+		:LastModified (
+			:Time ()
+			:last_modified_utc (0)
+			:By ()
+			:From (localhost)
+		)
+		:CreationTime ()
+		:name (VPN-Test01)
+		:icon ("VPNCommunities/Meshed")
+	)
+	:type (intranet_community)
+	:comments ()
+	:color ()
+	:custom_fields ()
+	:name (VPN-Test01)
+	:class_pragma ()
+	:id (5)
+	:last_modified (1793999395960)
+	:allow_all_encrypted_traffic (false)
+	:uuid (2b2c8658-d94f-5a6d-9093-1d47eff21098)
+)
+
+	: (VPN-Test01-v6
+	:AdminInfo (
+		:chkpf_uid ("{761CE406-4E07-5F44-9D9F-B3FB13C03F53}")
+		:ClassName (intranet_community)
+		:ngmDomain ()
+		:global_level (0)
+		:ngmFolder ()
+		:table (network_objects)
+		:LastModified (
+			:Time ()
+			:last_modified_utc (0)
+			:By ()
+			:From (localhost)
+		)
+		:CreationTime ()
+		:name (VPN-Test01-v6)
+		:icon ("VPNCommunities/Meshed")
+	)
+	:type (intranet_community)
+	:comments ()
+	:color ()
+	:custom_fields ()
+	:name (VPN-Test01-v6)
+	:class_pragma ()
+	:id (6)
+	:last_modified (1793997226891)
+	:allow_all_encrypted_traffic (false)
+	:uuid (761ce406-4e07-5f44-9d9f-b3fb13c03f53)
+)
+
+	: (Global
+	:AdminInfo (
+		:chkpf_uid ("{14C5CECB-34CB-5D57-A74D-F255F06AFD85}")
+		:ClassName (intranet_community)
+		:ngmDomain ()
+		:global_level (0)
+		:ngmFolder ()
+		:table (network_objects)
+		:LastModified (
+			:Time ()
+			:last_modified_utc (0)
+			:By ()
+			:From (localhost)
+		)
+		:CreationTime ()
+		:name (Global)
+		:icon ("VPNCommunities/Meshed")
+	)
+	:type (intranet_community)
+	:comments ()
+	:color ()
+	:custom_fields ()
+	:name (Global)
+	:class_pragma ()
+	:id (4)
+	:last_modified (1773237447627)
+	:allow_all_encrypted_traffic (false)
+	:uuid (14c5cecb-34cb-5d57-a74d-f255f06afd85)
+)
+
+)
+
+@@CPVPN@@ end

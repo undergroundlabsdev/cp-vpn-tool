@@ -1,0 +1,378 @@
+@@CPVPN@@ hostname
+gwr8220
+@@CPVPN@@ clock
+1797822280 2026 -0500
+@@CPVPN@@ version
+Check Point Gaia R82.20
+@@CPVPN@@ tlist
+
+
++-----------------------------------------------+----------------------------------+---------------------+
+| Peer: 10.50.103.103 - peer-gw-01              | MSA:     7f07f4405180            | i: 0  ref:     3    |
+| Methods: ESP Tunnel PFS AES-GCM-256 grp:20    |                                  |                     |
+| Local TS:  10.50.184.0/24                     | In Stat:  420.00  B,   0.00  Bps |                     |
+| Remote TS: 10.50.183.0/24                     | Out Stat: 504.00  B,   0.00  Bps |                     |
+| MSPI:        1 (i:  0, p:  0, d:  1)          | Out SPI: 20f2e129                |                     |
+| Tunnel created:      Dec 20 21:58:09          | IPsec, IKEv2                     |                     |
+| Tunnel expiration:   Dec 20 22:58:09          | Connected                        |                     |
++-----------------------------------------------+----------------------------------+---------------------+
+| Peer: 10.50.103.131 - peer-gw-03              | MSA:     7f07f4405780            | i: 0  ref:     3    |
+| Methods: ESP Tunnel PFS AES-256 SHA256 grp:14 |                                  |                     |
+| Local TS:  10.50.184.0/24                     | In Stat:  420.00  B,   0.00  Bps |                     |
+| Remote TS: 10.50.193.0/24                     | Out Stat: 504.00  B,   0.00  Bps |                     |
+| MSPI:        2 (i:  0, p:  0, d:  1)          | Out SPI: 2dcd4fc8                |                     |
+| Tunnel created:      Dec 20 21:58:13          | IPsec, IKEv1                     |                     |
+| Tunnel expiration:   Dec 20 22:58:13          | Connected                        |                     |
++-----------------------------------------------+----------------------------------+---------------------+
+| Peer: 192.0.2.11 - example-gw1                | MSA:     7f07f8211880            | i: 1  ref:     3    |
+| Methods: ESP Tunnel PFS AES-GCM-256 grp:20    |                                  |                     |
+| Local TS:  10.50.184.0/24                     |                                  |                     |
+| Remote TS: 198.51.100.0/24                    |                                  |                     |
+| MSPI:   800001 (i:  1, p:  0, d:  1)          | Out SPI: cdf6b4fc                |                     |
+| Tunnel created:      Dec 20 21:59:28          | IPsec, IKEv2                     |                     |
+| Tunnel expiration:   Dec 20 22:59:28          | Connected                        |                     |
++-----------------------------------------------+----------------------------------+---------------------+
+
+---------------------------------------------
+Site-to-Site
+
+Number of active tunnels - 3
+
+                  Total      IKEv1      IKEv2
+IPSEC                 3          1          2
+NAT-T                 0          0          0
+Total                 3          1          2
+---------------------------------------------
+Remote Access
+
+Number of Active Clients - 0
+
+                  Total      IKEv1      IKEv2
+NAT-T                 0          0          0
+Visitor Mode          0          0          0
+L2TP                  0          0        N/A
+strongSwan            0        N/A          0
+Android               0        N/A        N/A
+iOS                   0        N/A        N/A
+SSL                   0        N/A        N/A
+Total                 0          0          0
+
+@@CPVPN@@ ike
+
+
+
+Peer 10.50.103.103 , peer-gw-01 SAs:
+
+	IKEv2 SA <bf1d9ced577b1804,4fcb804eccbeb8db>
+
+Peer 10.50.103.131 , peer-gw-03 SAs:
+
+	IKEv1 SA <5b9ad5c83379b15e,36437444af2d4e06>
+
+Peer 192.0.2.11 , example-gw1 SAs:
+
+	IKEv2 SA <f252edba1849a2a7,a7028f94cf73d06d>
+@@CPVPN@@ cpstat
+
+Encrypted packets:                            16
+Decrypted packets:                            16
+Encryption errors:                            0
+Decryption errors:                            0
+Connection related errors:                    0
+Product:                                      IPSec VPN
+Major version:                                6
+Minor version:                                0
+Kernel build num.:                            999000004
+IKE current SAs:                              3
+IKE current SAs initiated by me:              0
+IKE current SAs initiated by peer:            3
+IKE max concurrent SAs:                       3
+IKE max concurrent SAs initiated by me:       0
+IKE max concurrent SAs initiated by peer:     3
+IKE total SAs:                                3
+IKE total SAs initiated by me:                0
+IKE total SAs initiated by peer:              3
+IKE total SA attempts:                        1
+IKE total SA attempts initiated by me:        0
+IKE total SA attempts initiated by peer:      1
+IKE current ongoing SA negotiations:          0
+IKE max concurrent SA negotiations:           1
+IKE no response from peer (initiator errors): 0
+IKE total failures (initiator errors):        0
+IKE total failures (responder errors):        0
+IKE total failures (initiator + responder):   0
+IPsec current Inbound SAs:                    3
+IPsec current Outbound SAs:                   3
+IPsec max concurrent Inbound SAs:             2
+IPsec max concurrent Outbound SAs:            2
+IPsec total Inbound SAs:                      4
+IPsec total Outbound SAs:                     4
+IPsec number of VPN-1 peers:                  3
+IPsec maximum number of VPN-1 peers:          2
+IPsec number of VPN-1 RA peers:               0
+IPsec maximum number of VPN-1 RA peers:       0
+IPsec decryption errors:                      0
+IPsec authentication errors:                  0
+IPsec replay errors:                          0
+IPsec Connection related errors:              0
+IPsec unknown SPI errors:                     0
+IPsec other inbound errors:                   0
+IPsec other outbound errors:                  0
+IPsec UDP encrypted packets:                  0
+IPsec UDP decrypted packets:                  0
+IPsec encrypted bytes:                        1536
+IPsec decrypted bytes:                        1536
+IPsec encrypted packets:                      16
+IPsec decrypted packets:                      16
+IPsec bytes before decompression:             0
+IPsec bytes after decompression:              0
+IPsec bytes decompression overhead:           0
+IPsec packets decompressed:                   0
+IPsec decompression errors:                   0
+IPsec bytes before compression:               0
+IPsec bytes after compression:                0
+IPsec bytes compression overhead:             0
+IPsec bytes non compressible:                 0
+IPsec packets compressed:                     0
+IPsec packets non compressible:               0
+IPsec compression errors:                     0
+HW accel. vendor:                             None
+HW accel. status:                             Off
+HW accel. driver major version:               0
+HW accel. driver minor version:               0
+HW accel. encrypted IPsec packets:            0
+HW accel. decrypted IPsec packets:            0
+HW accel. encrypted IPsec bytes:              0
+HW accel. decrypted IPsec bytes:              0
+HW accel. encryption errors:                  0
+HW accel. decrytpion errors:                  0
+HW accel. context errors:                     0
+IPsec NIC: Number of IPsec NIC's   :          -
+IPsec NIC: Current SA's :                     -
+IPsec NIC: Total SA's   :                     -
+IPsec NIC: Decrypted bytes by NIC  :          -
+IPsec NIC: Encrypted bytes by NIC  :          -
+IPsec NIC: Decrypted packets by NIC:          -
+IPsec NIC: Encrypted packets by NIC:          -
+
+@@CPVPN@@ routing
+localhost:
+-------- vpn_routing --------
+static, id 506
+<0a326565, 0a326565; 0a326565, 00000000, 00000000, 00000006, 00000001, 0a326565, 0a326565>
+<0a326767, 0a326767; 0a326767, 00000000, 00000000, 00000007, 00000001, 0a326767, 0a326767>
+<0a326783, 0a326783; 0a326783, 00000000, 00000000, 00000008, 00000001, 0a326783, 0a326783>
+<c000020b, c000020b; c000020b, 00000000, 00000000, 00000005, 00000001, c000020b, c000020b>
+<0a326890, 0a326890; 0a326890, 00000000, 00000000, fffffffe, 00000001, 0a326890, 0a326890>
+<0a32b700, 0a32b7ff; 0a326767, 00000000, 00000000, 00000007, 00000001, 0a32b700, 0a32b7ff>
+<0a32b800, 0a32b8ff; 0a326890, 00000000, 00000000, fffffffe, 00000001, 0a32b800, 0a32b8ff>
+<0a32c100, 0a32c1ff; 0a326783, 00000000, 00000000, 00000008, 00000001, 0a32c100, 0a32c1ff>
+<c6336400, c63364ff; c000020b, 00000000, 00000000, 00000005, 00000001, c6336400, c63364ff>
+<0a836500, 0a8365ff; 0a326565, 00000000, 00000000, 00000006, 00000001, 0a836500, 0a8365ff>
+
+@@CPVPN@@ communities
+(
+
+	: (Global
+	:AdminInfo (
+		:chkpf_uid ("{CFCD3D68-3E51-5886-A11F-BF2A961B79E7}")
+		:ClassName (intranet_community)
+		:ngmDomain ()
+		:global_level (0)
+		:ngmFolder ()
+		:table (network_objects)
+		:LastModified (
+			:Time ()
+			:last_modified_utc (0)
+			:By ()
+			:From (localhost)
+		)
+		:CreationTime ()
+		:name (Global)
+		:icon ("VPNCommunities/Meshed")
+	)
+	:type (intranet_community)
+	:comments ()
+	:color ()
+	:custom_fields ()
+	:name (Global)
+	:routing_mode ()
+	:class_pragma ()
+	:id (4)
+	:last_modified (1788535756225)
+	:allow_all_encrypted_traffic (false)
+	:uuid (cfcd3d68-3e51-5886-a11f-bf2a961b79e7)
+)
+
+	: (cpvpn-lab-03-8220
+	:AdminInfo (
+		:chkpf_uid ("{06E34054-0950-5C4D-BA75-5FEB6735A6BA}")
+		:ClassName (intranet_community)
+		:ngmDomain ()
+		:global_level (0)
+		:ngmFolder ()
+		:table (network_objects)
+		:LastModified (
+			:Time ()
+			:last_modified_utc (0)
+			:By ()
+			:From (localhost)
+		)
+		:CreationTime ()
+		:name (cpvpn-lab-03-8220)
+		:icon ("VPNCommunities/Meshed")
+	)
+	:type (intranet_community)
+	:comments ()
+	:color ()
+	:custom_fields ()
+	:name (cpvpn-lab-03-8220)
+	:routing_mode ()
+	:class_pragma ()
+	:id (8)
+	:last_modified (1797821736006)
+	:allow_all_encrypted_traffic (false)
+	:uuid (06e34054-0950-5c4d-ba75-5feb6735a6ba)
+)
+
+	: (cpvpn-diag-comm
+	:AdminInfo (
+		:chkpf_uid ("{80E04626-5DA5-5F1C-8E52-FA7E711A6BD8}")
+		:ClassName (intranet_community)
+		:ngmDomain ()
+		:global_level (0)
+		:ngmFolder ()
+		:table (network_objects)
+		:LastModified (
+			:Time ()
+			:last_modified_utc (0)
+			:By ()
+			:From (localhost)
+		)
+		:CreationTime ()
+		:name (cpvpn-diag-comm)
+		:icon ("VPNCommunities/Meshed")
+	)
+	:type (intranet_community)
+	:comments ()
+	:color ()
+	:custom_fields ()
+	:name (cpvpn-diag-comm)
+	:routing_mode ()
+	:class_pragma ()
+	:id (6)
+	:last_modified (1797763842642)
+	:allow_all_encrypted_traffic (false)
+	:uuid (80e04626-5da5-5f1c-8e52-fa7e711a6bd8)
+)
+
+	: (MyIntranet
+	:AdminInfo (
+		:chkpf_uid ("{5DC29873-16D0-5185-9EF8-937193833D27}")
+		:ClassName (intranet_community)
+		:ngmDomain ()
+		:global_level (0)
+		:ngmFolder ()
+		:table (network_objects)
+		:LastModified (
+			:Time ()
+			:last_modified_utc (0)
+			:By ()
+			:From (localhost)
+		)
+		:CreationTime ()
+		:name (MyIntranet)
+		:icon ("VPNCommunities/Meshed")
+	)
+	:type (intranet_community)
+	:comments ()
+	:color ()
+	:custom_fields ()
+	:name (MyIntranet)
+	:routing_mode ()
+	:class_pragma ()
+	:id (1)
+	:last_modified (1788535756000)
+	:allow_all_encrypted_traffic (false)
+	:uuid (5dc29873-16d0-5185-9ef8-937193833d27)
+)
+
+	: (Example-PQ-Test
+	:AdminInfo (
+		:chkpf_uid ("{34398630-E8BD-5EEA-BFE0-1A5962F49389}")
+		:ClassName (intranet_community)
+		:ngmDomain ()
+		:global_level (0)
+		:ngmFolder ()
+		:table (network_objects)
+		:LastModified (
+			:Time ()
+			:last_modified_utc (0)
+			:By ()
+			:From (localhost)
+		)
+		:CreationTime ()
+		:name (Example-PQ-Test)
+		:icon ("VPNCommunities/Meshed")
+	)
+	:type (intranet_community)
+	:comments ()
+	:color ()
+	:custom_fields ()
+	:name (Example-PQ-Test)
+	:routing_mode ()
+	:class_pragma ()
+	:id (5)
+	:last_modified (1796792722230)
+	:allow_all_encrypted_traffic (false)
+	:uuid (34398630-e8bd-5eea-bfe0-1a5962f49389)
+)
+
+	: (cpvpn-lab-01-8220
+	:AdminInfo (
+		:chkpf_uid ("{0893B471-CC76-5520-9001-EEF1C85BC4A6}")
+		:ClassName (intranet_community)
+		:ngmDomain ()
+		:global_level (0)
+		:ngmFolder ()
+		:table (network_objects)
+		:LastModified (
+			:Time ()
+			:last_modified_utc (0)
+			:By ()
+			:From (localhost)
+		)
+		:CreationTime ()
+		:name (cpvpn-lab-01-8220)
+		:icon ("VPNCommunities/Meshed")
+	)
+	:type (intranet_community)
+	:comments ()
+	:color ()
+	:custom_fields ()
+	:name (cpvpn-lab-01-8220)
+	:routing_mode ()
+	:class_pragma ()
+	:id (7)
+	:last_modified (1797821707536)
+	:allow_all_encrypted_traffic (false)
+	:uuid (0893b471-cc76-5520-9001-eef1c85bc4a6)
+)
+
+)
+
+@@CPVPN@@ inbound_spi
+localhost:
+-------- inbound_SPI --------
+dynamic, id 352, num ents 2, load factor 0.0, attributes: keep, sync, kbuf 1 2, expires 3600, , hashsize 32768, limit 20400
+<6abaaaf5; 8144b000, 00000000, 0a326890, 0a326783; 3221/3610>
+<f7885eab; 61448000, 00000000, 0a326890, 0a326767; 3217/3610>
+<f080fd5a; c13a4000, 00000000, 0a326890, c000020b; 3296/3610>
+
+@@CPVPN@@ gateways
+192.0.2.11 example-gw1
+10.50.103.103 peer-gw-01
+10.50.104.144 gwr8220
+10.50.101.101 cpvpn-diag-peer01
+10.50.103.131 peer-gw-03
+@@CPVPN@@ end

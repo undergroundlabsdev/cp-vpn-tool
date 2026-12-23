@@ -1,0 +1,277 @@
+@@CPVPN@@ hostname
+gw
+@@CPVPN@@ clock
+1797770652 2026 -0500
+@@CPVPN@@ version
+Check Point Gaia R82.20
+@@CPVPN@@ tlist
++-----------------------------------------------+----------------------------------+---------------------+
+| Peer: 10.50.101.101 - cpvpn-diag-peer01       | MSA:     [removed]               | i: 0  ref:     5    |
+| Methods: ESP Tunnel PFS AES-256 SHA256 grp:19 |                                  | i: 1  ref: -- 43/60 |
+| Local TS:  10.50.184.0/24                     | In Stat:   32.93 KB,   0.00  Bps | i: 2  ref: -- 48/60 |
+| Remote TS: 10.131.101.0/24                    | Out Stat:  52.51 KB,   0.00  Bps |                     |
+| MSPI:        5 (i:  0, p:  0, d:  1)          | No outbound SPI                  |                     |
+| Tunnel created:                               | IPsec, IKEv1                     |                     |
+| Tunnel expiration:                            | Disconnected                     |                     |
++-----------------------------------------------+----------------------------------+---------------------+
+@@CPVPN@@ ike
+Peer 10.50.101.101 , cpvpn-diag-peer01 SAs:
+
+	IKEv2 SA <0000000000000000,0000000000000000>
+@@CPVPN@@ routing
+<0a326565, 0a326565; 0a326565, 00000000, 00000000, 00000006, 00000001, 0a326565, 0a326565>
+<0a326890, 0a326890; 0a326890, 00000000, 00000000, fffffffe, 00000001, 0a326890, 0a326890>
+<0a32b800, 0a32b8ff; 0a326890, 00000000, 00000000, fffffffe, 00000001, 0a32b800, 0a32b8ff>
+<0a836500, 0a8365ff; 0a326565, 00000000, 00000000, 00000006, 00000001, 0a836500, 0a8365ff>
+@@CPVPN@@ ikev2trace
+<Exchange serial="98735" Peer="cpvpn-diag-peer01" Dir="Outbound" Type="Initial">
+ <peerIP>10.50.101.101</peerIP>
+ <Message Valid="Yes" Initiator="Yes" Response="No" higherVer="No">
+  <arrivalTime>2026-12-20T07:43:53</arrivalTime>
+  <Type>Initial</Type>
+  <Payloads>
+   <Payload Type="SecurityAssociation" Next="KeyExchange" Length="48" Critical="No">
+    <prop ID="1">
+     <encr>AES-256</encr>
+     <prf>PRF-SHA256</prf>
+     <integ>HMAC-SHA2-256</integ>
+     <Key-Exchange>Group 19 (256-bit random ECP group)</Key-Exchange>
+    </prop>
+   </Payload>
+  </Payloads>
+ </Message>
+ <Message Valid="Yes" Initiator="No" Response="Yes" higherVer="No">
+  <arrivalTime>2026-12-20T07:43:53</arrivalTime>
+  <Type>Initial</Type>
+  <Payloads>
+   <Payload Type="SecurityAssociation" Next="KeyExchange" Length="48" Critical="No">
+    <prop ID="1">
+     <encr>AES-256</encr>
+     <prf>PRF-SHA256</prf>
+     <integ>HMAC-SHA2-256</integ>
+     <Key-Exchange>Group 19 (256-bit random ECP group)</Key-Exchange>
+    </prop>
+   </Payload>
+  </Payloads>
+ </Message>
+ <final_state>received message</final_state>
+ <peerdesc>cpvpn-diag-peer01</peerdesc>
+ <final_status>success (final)</final_status>
+</Exchange>
+<Exchange serial="98736" Peer="cpvpn-diag-peer01" Dir="Outbound" Type="Authentication">
+ <peerIP>10.50.101.101</peerIP>
+ <Message Valid="Yes" Initiator="Yes" Response="No" higherVer="No">
+  <arrivalTime>2026-12-20T07:43:53</arrivalTime>
+  <Type>Authentication</Type>
+  <Payloads>
+   <Payload Type="Auth" Next="Notify" Length="40" Critical="No">
+    <Method>Shared Secret</Method>
+   </Payload>
+   <Payload Type="Notify" Next="SecurityAssociation" Length="40" Critical="No">
+    <Type>Quick Crash Detection Token</Type>
+   </Payload>
+   <Payload Type="SecurityAssociation" Next="TSi" Length="44" Critical="No">
+    <prop ID="1">
+     <encr>AES-256</encr>
+     <integ>HMAC-SHA2-256</integ>
+     <esn>No ESN</esn>
+    </prop>
+   </Payload>
+   <Payload Type="TSi" Next="TSr" Length="40" Critical="No">
+    <Count>2</Count>
+    <TrafficSelector Type="TS_IPV4_ADDR_RANGE" Length="16">
+     <range>10.50.184.1</range><proto>ICMP</proto>
+    </TrafficSelector>
+    <TrafficSelector Type="TS_IPV4_ADDR_RANGE" Length="16">
+     <range>10.50.184.0 - 10.50.184.255</range>
+    </TrafficSelector>
+   </Payload>
+   <Payload Type="TSr" Next="Notify" Length="24" Critical="No">
+    <Count>1</Count>
+    <TrafficSelector Type="TS_IPV4_ADDR_RANGE" Length="16">
+     <range>10.131.101.0 - 10.131.101.255</range>
+    </TrafficSelector>
+   </Payload>
+  </Payloads>
+ </Message>
+ <Message Valid="Yes" Initiator="No" Response="Yes" higherVer="No">
+  <arrivalTime>2026-12-20T07:43:53</arrivalTime>
+  <Type>Authentication</Type>
+  <Payloads>
+   <Payload Type="Auth" Next="Notify" Length="40" Critical="No">
+    <Method>Shared Secret</Method>
+   </Payload>
+   <Payload Type="Notify" Next="None" Length="8" Critical="No">
+    <Type>Traffic selectors unacceptable</Type>
+   </Payload>
+  </Payloads>
+ </Message>
+ <final_state>received message</final_state>
+ <peerdesc>cpvpn-diag-peer01</peerdesc>
+ <final_status>failure (final)</final_status>
+</Exchange>
+<Exchange serial="98738" Peer="cpvpn-diag-peer01" Dir="Inbound" Type="Informational">
+ <peerIP>10.50.101.101</peerIP>
+ <Message Valid="Yes" Initiator="No" Response="No" higherVer="No">
+  <arrivalTime>2026-12-20T07:44:06</arrivalTime>
+  <Type>Informational</Type>
+  <Payloads>
+  </Payloads>
+ </Message>
+ <Message Valid="Yes" Initiator="Yes" Response="Yes" higherVer="No">
+  <arrivalTime>2026-12-20T07:44:06</arrivalTime>
+  <Type>Informational</Type>
+  <Payloads>
+  </Payloads>
+ </Message>
+ <final_state>message sent</final_state>
+ <peerdesc>cpvpn-diag-peer01</peerdesc>
+ <final_status>success (final)</final_status>
+</Exchange>
+<Exchange serial="98739" Peer="cpvpn-diag-peer01" Dir="Inbound" Type="Initial">
+ <peerIP>10.50.101.101</peerIP>
+ <Message Valid="Yes" Initiator="Yes" Response="No" higherVer="No">
+  <arrivalTime>2026-12-20T07:44:06</arrivalTime>
+  <Type>Initial</Type>
+  <Payloads>
+   <Payload Type="SecurityAssociation" Next="KeyExchange" Length="48" Critical="No">
+    <prop ID="1">
+     <encr>AES-256</encr>
+     <prf>PRF-SHA256</prf>
+     <integ>HMAC-SHA2-256</integ>
+     <Key-Exchange>Group 19 (256-bit random ECP group)</Key-Exchange>
+    </prop>
+   </Payload>
+  </Payloads>
+ </Message>
+ <Message Valid="Yes" Initiator="No" Response="Yes" higherVer="No">
+  <arrivalTime>2026-12-20T07:44:06</arrivalTime>
+  <Type>Initial</Type>
+  <Payloads>
+   <Payload Type="SecurityAssociation" Next="KeyExchange" Length="48" Critical="No">
+    <prop ID="1">
+     <encr>AES-256</encr>
+     <prf>PRF-SHA256</prf>
+     <integ>HMAC-SHA2-256</integ>
+     <Key-Exchange>Group 19 (256-bit random ECP group)</Key-Exchange>
+    </prop>
+   </Payload>
+  </Payloads>
+ </Message>
+ <final_state>message sent</final_state>
+ <peerdesc>cpvpn-diag-peer01</peerdesc>
+ <final_status>success (final)</final_status>
+</Exchange>
+<Exchange serial="98740" Peer="cpvpn-diag-peer01" Dir="Inbound" Type="Authentication">
+ <peerIP>10.50.101.101</peerIP>
+ <Message Valid="Yes" Initiator="Yes" Response="No" higherVer="No">
+  <arrivalTime>2026-12-20T07:44:07</arrivalTime>
+  <Type>Authentication</Type>
+  <Payloads>
+   <Payload Type="Auth" Next="SecurityAssociation" Length="40" Critical="No">
+    <Method>Shared Secret</Method>
+   </Payload>
+   <Payload Type="SecurityAssociation" Next="TSi" Length="44" Critical="No">
+    <prop ID="1">
+     <encr>AES-256</encr>
+     <integ>HMAC-SHA2-256</integ>
+     <esn>No ESN</esn>
+    </prop>
+   </Payload>
+   <Payload Type="TSi" Next="TSr" Length="24" Critical="No">
+    <Count>1</Count>
+    <TrafficSelector Type="TS_IPV4_ADDR_RANGE" Length="16">
+     <range>10.131.102.0 - 10.131.102.255</range>
+    </TrafficSelector>
+   </Payload>
+   <Payload Type="TSr" Next="Notify" Length="24" Critical="No">
+    <Count>1</Count>
+    <TrafficSelector Type="TS_IPV4_ADDR_RANGE" Length="16">
+     <range>10.50.184.0 - 10.50.184.255</range>
+    </TrafficSelector>
+   </Payload>
+  </Payloads>
+ </Message>
+ <Message Valid="Yes" Initiator="No" Response="Yes" higherVer="No">
+  <arrivalTime>2026-12-20T07:44:07</arrivalTime>
+  <Type>Authentication</Type>
+  <Payloads>
+   <Payload Type="Notify" Next="IDr" Length="8" Critical="No">
+    <Type>Traffic selectors unacceptable</Type>
+   </Payload>
+   <Payload Type="Auth" Next="Notify" Length="40" Critical="No">
+    <Method>Shared Secret</Method>
+   </Payload>
+   <Payload Type="Notify" Next="None" Length="40" Critical="No">
+    <Type>Quick Crash Detection Token</Type>
+   </Payload>
+  </Payloads>
+ </Message>
+ <final_state>message sent</final_state>
+ <peerdesc>cpvpn-diag-peer01</peerdesc>
+ <final_status>failure (final)</final_status>
+</Exchange>
+@@CPVPN@@ ikedlog
+[iked1 147822 4064277824]@gw[20 Dec  7:43:53] GetEntryIsakmpObjectsHashEx: received ipaddr 10.50.101.101  as key, found fwobj: cpvpn-diag-peer01
+[iked1 147822 4064277824]@gw[20 Dec  7:43:53][ikev2]         >>> EXCHANGE: 'Initial for initiator' (98735)
+[iked1 147822 4064277824]@gw[20 Dec  7:43:53][ikev2] rexmission_opaque::Xmit: Sent 236 bytes using UDP (IPv4) to 10.50.101.101 (1/12)
+[iked1 147822 4064277824]@gw[20 Dec  7:43:53][ikev2]         >>> EXCHANGE: 'Initial for initiator' (98735)
+[iked1 147822 4064277824]@gw[20 Dec  7:43:53][ikev2]         >>> PROCESS INCOMING MESSAGE
+[iked1 147822 4064277824]@gw[20 Dec  7:43:53][ikev2] Exchange::processNotification: NAT detection source IP
+[iked1 147822 4064277824]@gw[20 Dec  7:43:53][ikev2] Exchange::processNotification: NAT detection destination IP
+[iked1 147822 4064277824]@gw[20 Dec  7:43:53][ikev2] Exchange::processNotification: Childless IKEv2 Supported
+[iked1 147822 4064277824]@gw[20 Dec  7:43:53][ikev2] Exchange::processNotification: Multiple Authentications (RFC 4739) Supported
+[iked1 147822 4064277824]@gw[20 Dec  7:43:53][ikev2] Exchange::setLog: Setting log message:
+IKE SA Creation initial exchange completed successfully..
+[iked1 147822 4064277824]@gw[20 Dec  7:43:53][ikev2] ikev2Mediator::getIKEPeerObj: entering: ipaddr 10.50.101.101
+[iked1 147822 4064277824]@gw[20 Dec  7:43:53][ikev2] ikeExchangeFlowHandler::exchangeCompleted: Exchange 'Initial for initiator' (id: 98735) completed successfully
+[iked1 147822 4064277824]@gw[20 Dec  7:43:53][ikev2]         >>> EXCHANGE: 98736
+[iked1 147822 4064277824]@gw[20 Dec  7:43:53][ikev2]         >>> EXCHANGE: 'Auth for initiator' (98736)
+[iked1 147822 4064277824]@gw[20 Dec  7:43:53][ikev2] rexmission_opaque::Xmit: Sent 304 bytes using UDP (IPv4) to 10.50.101.101 (1/12)
+[iked1 147822 4064277824]@gw[20 Dec  7:43:53][ikev2]         >>> EXCHANGE: 'Auth for initiator' (98736)
+[iked1 147822 4064277824]@gw[20 Dec  7:43:53][ikev2]         >>> PROCESS INCOMING MESSAGE
+[iked1 147822 4064277824]@gw[20 Dec  7:43:53][ikev2] Exchange::processNotification: Traffic selectors unacceptable
+[iked1 147822 4064277824]@gw[20 Dec  7:43:53][ikev2] Exchange::setLog: Setting log message:
+Received notification from peer: Traffic selectors unacceptable.
+ MyTSi: <10.50.184.0 - 10.50.184.255> MyTSr:  <10.131.101.0 - 10.131.101.255>..
+[iked1 147822 4064277824]@gw[20 Dec  7:43:53][ikev2] ikev2Mediator::getIKEPeerObj: entering: ipaddr 10.50.101.101
+[iked1 147822 4064277824]@gw[20 Dec  7:43:53][ikev2] ikeExchangeFlowHandler::exchangeCompleted: Exchange 'Auth for initiator' (id: 98736) has failed. status=semi success (final), state=received message
+[iked1 147822 4064277824]@gw[20 Dec  7:44:06][ikev2]         >>> PROCESS INCOMING MESSAGE
+[iked1 147822 4064277824]@gw[20 Dec  7:44:06][ikev2] Exchange::setLog: Setting log message:
+Received delete IKE SA request for: [removed]..
+[iked1 147822 4064277824]@gw[20 Dec  7:44:06][ikev2] ikev2Mediator::getIKEPeerObj: entering: ipaddr 10.50.101.101
+[iked1 147822 4064277824]@gw[20 Dec  7:44:06][ikev2]         >>> EXCHANGE: 'Informational for responder' (98738)
+[iked1 147822 4064277824]@gw[20 Dec  7:44:06][ikev2] ikeExchangeFlowHandler::exchangeCompleted: Exchange 'Informational for responder' (id: 98738) completed successfully
+[iked1 147822 4064277824]@gw[20 Dec  7:44:06][tunnel] HandleIncomingUDPPacket: handled 1
+[iked1 147822 4064277824]@gw[20 Dec  7:44:06][ikev2]         >>> PROCESS INCOMING MESSAGE
+[iked1 147822 4064277824]@gw[20 Dec  7:44:06][ikev2] Exchange::processNotification: NAT detection source IP
+[iked1 147822 4064277824]@gw[20 Dec  7:44:06][ikev2] Exchange::processNotification: NAT detection destination IP
+[iked1 147822 4064277824]@gw[20 Dec  7:44:06][ikev2] Exchange::processNotification: Unknown type
+[iked1 147822 4064277824]@gw[20 Dec  7:44:06][ikev2] Exchange::processNotification: Unknown type
+[iked1 147822 4064277824]@gw[20 Dec  7:44:06][ikev2] Exchange::processNotification: REDIRECT_SUPPORTED
+[iked1 147822 4064277824]@gw[20 Dec  7:44:06][ikev2]         >>> EXCHANGE: 'Initial for responder' (98739)
+[iked1 147822 4064277824]@gw[20 Dec  7:44:06][ikev2]         >>> EXCHANGE: 'Initial for responder' (98739)
+[iked1 147822 4064277824]@gw[20 Dec  7:44:07][ikev2] Exchange::setLog: Setting log message:
+IKE SA Creation initial exchange completed successfully..
+[iked1 147822 4064277824]@gw[20 Dec  7:44:07][ikev2] ikev2Mediator::getIKEPeerObj: entering: ipaddr 10.50.101.101
+[iked1 147822 4064277824]@gw[20 Dec  7:44:07][ikev2] ikeExchangeFlowHandler::exchangeCompleted: Exchange 'Initial for responder' (id: 98739) completed successfully
+[iked1 147822 4064277824]@gw[20 Dec  7:44:07][ikev2]         >>> EXCHANGE: 98739
+[iked1 147822 4064277824]@gw[20 Dec  7:44:07][ikev2]         >>> PROCESS INCOMING MESSAGE
+[iked1 147822 4064277824]@gw[20 Dec  7:44:07][ikev2] Exchange::processNotification: Initial contact
+[iked1 147822 4064277824]@gw[20 Dec  7:44:07][ikev2] Exchange::setLog: Setting log message:
+Received notification from peer: Initial contact.
+..
+[iked1 147822 4064277824]@gw[20 Dec  7:44:07][ikev2] ikev2Mediator::getIKEPeerObj: entering: ipaddr 10.50.101.101
+[iked1 147822 4064277824]@gw[20 Dec  7:44:07][ikev2] Exchange::processNotification: EAP_ONLY_AUTHENTICATION
+[iked1 147822 4064277824]@gw[20 Dec  7:44:07][ikev2] Exchange::processNotification: Message ID sync (RFC 6311) is supported
+[iked1 147822 4064277824]@gw[20 Dec  7:44:07][ikev2] Exchange::setLog: Setting log message:
+Peer Authenticated (Phase 1)..
+[iked1 147822 4064277824]@gw[20 Dec  7:44:07][ikev2] ikev2Mediator::getIKEPeerObj: entering: ipaddr 10.50.101.101
+[iked1 147822 4064277824]@gw[20 Dec  7:44:07][ikev2] ikev2Mediator::getIKEPeerObj: entering: ipaddr 10.50.101.101
+[iked1 147822 4064277824]@gw[20 Dec  7:44:07][ikev2] Exchange::setLog: Setting log message:
+Sending notification to peer: Traffic selectors unacceptable.
+ MyTSi: MyTSr:  <10.50.101.101> <10.131.101.0 - 10.131.101.255> <224.0.0.0 - 224.0.0.255> Peer TSi:  Peer TSr:  <10.50.184.0 - 10.50.184.255>..
+[iked1 147822 4064277824]@gw[20 Dec  7:44:07][ikev2] ikev2Mediator::getIKEPeerObj: entering: ipaddr 10.50.101.101
+[iked1 147822 4064277824]@gw[20 Dec  7:44:07][ikev2]         >>> EXCHANGE: 'Auth for responder' (98740)
+[iked1 147822 4064277824]@gw[20 Dec  7:44:07][ikev2] ikeExchangeFlowHandler::exchangeCompleted: Exchange 'Auth for responder' (id: 98740) has failed. status=semi success (final), state=create message
+@@CPVPN@@ end

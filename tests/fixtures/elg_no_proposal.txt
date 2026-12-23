@@ -1,0 +1,126 @@
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2]         >>> PROCESS INCOMING MESSAGE
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2]         >>>
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] vpn1Mediator::getMediator: Enter
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] vpn1Mediator::getMediator: Enter
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Message::addPayload: Added payload 1 (Notify)
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Message::decodeAllPayloads: payload 1: Notify (next=None)
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] NotifyPayload::Decode: Notify payload (type 14) has no data
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::updateXML: entering.
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::validatePrerequisitePayloads: enter. imcomming msg: 0x[removed]
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::processAllNotifications: entering.
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::processNotification: No proposal chosen
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::doHandleNotification: entering.
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::setNotifyData: entering..
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] ikeInitialExchange_i::doProcessNotification: entering. notification type: 14.
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] initiatorExchange::doProcessNotification: entering. notification type: 14.
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] dbCommunityHandle::getIkeEncMethod: entering
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] dbCommunityHandle::getPrefIkeEncMethod: entering
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] dbHandleBase::getEncr: entering. enc method: AES-256
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] dbCommunityHandle::getIkePrfMethod: entering
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] dbCommunityHandle::getPrefIkePrfMethod: entering
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] dbHandleBase::getPrf: entering. prf method: SHA256
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] dbCommunityHandle::isIkeUsingStandardProp: entering
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] dbCommunityHandle::getIkeStandardPropKE: entering
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] dbCommunityHandle::getPrefIkeStandardPropKE: entering
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] dbHandleBase::getGroup: Enter
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] dbCommunityHandle::getPrefIkeStandardPropKE: ke method: 19.
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] dbHandleBase::isIkeUsingMultipleKEsProp: entering
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] dbCommunityHandle::getIkeIntegMethod: entering
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] dbCommunityHandle::getPrefIkeIntegMethod: entering
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] dbHandleBase::getIntegrity: entering. auth method: SHA256
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] ikeSimpOrder::isSharedSecretAuth: entering (order 97980, ref count 1).
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] dbCommunityHandle::usingPresharedSecret: entering
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] ikeSimpOrder::isSharedSecretAuth: entering (order 97980, ref count 1).
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] dbCommunityHandle::usingPresharedSecret: entering
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] ikeInitialExchange_i::getMethods: No ike sa.
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::setLog: Setting log message:
+Received notification from peer: No proposal chosen.
+	
+My Proposal List: (Phase 1)
+-----
+Proposal Methods:
+ENC: AES-256. 
+INTEG: HMAC-SHA2-256. 
+AUTH: Pre-shared secret. 
+KE: Group 19 (256-bit random ECP group).
+..
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] vpn1Mediator::getMediator: Enter
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] vpn1Mediator::getMediator: Enter
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] vpn1Mediator::getMediator: Enter
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] vpn1Mediator::getMediator: Enter
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] ikev2Mediator::getIKEPeerObj: entering: ipaddr 10.50.101.101
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20] GetEntryIsakmpObjectsHashEx: received ipaddr 10.50.101.101  as key, found fwobj: cpvpn-diag-peer01
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20] fwipsechost_from_ipxaddr_ex: calling GetEntryXIsakmpObjectsHash for 10.50.101.101 (0) returned obj: 0x[removed]
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20] GetEntryCommunityHashX: received ipaddr: 10.50.101.101 as key, found community: cpvpn-diag-comm
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20] FindCommonCommunity: Found common community (IPv4 addr=10.50.101.101) (cpvpn-diag-comm) for cpvpn-diag-peer01
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] vpn1ikeLogRecord::writeLog: Enter
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] vpn1Mediator::getMediator: Enter
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] vpn1Mediator::getMediator: Enter
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20] CFwdCommStreamLocal::Write called
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20] CFwdCommStreamLocal::Write sent 429 bytes
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] vpn1Mediator::getMediator: Enter
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][stat] vpn_inc_status_VPND_counter: enter for counter 9
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::processAllNotifications: Received error notification or request from peer. Aborting packet processing.
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::setStatus: Changing status from: initial to: doomed (final)..
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::processMessage: pre-validation failed (-4), abort.
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::doHandleMessage: error encountered while processing message: -4
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::doHandleMessage: critical error occurred, status is doomed.
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::setStatus: Status is already final (doomed (final)) and cannot be changed to doomed (final)..
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::continueHandleMessage: entering with status = 8
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] initiatorExchange::postMessageProcessed: entering..
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::completeExchange: Enter.
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::doComplete: entering..
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] ikeInitialExchange_i::updateSA: cannot store SA since the exchange did not complete successfully.
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] ikeInitialExchange_i::completeEnd: Enter
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::notifyObjsUponTriggeredEvent: enter with event: 3
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::notifyObjsUponTriggeredEvent: None registered for this exchange
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] ikeOrder: refcount for 97980 increased to 2
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] ikeExchangeFlowHandler::exchangeCompleted: Exchange 'Initial for initiator' (id: 97982) has failed. status=doomed (final), state=received message
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] ikeExchangeFlowHandler::exchangeCompleted: notify registered objects that the exchange failed
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::notifyObjsUponTriggeredEvent: enter with event: 3
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::notifyObjsUponTriggeredEvent: None registered for this exchange
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] ikeExchangeFlowHandler::exchangeCompleted: Unrecoverable error of exchange 'Initial for initiator'. will not continue (id: 97982)
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] vpn1IKEConfiguration::updateExchCache: schedule to remove peer entry from cache in 120 secs.
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] ikeOrder: refcount for 97980 decreased to 1
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::completeExchange: Done, res = 0.
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::doHandleMessage: status is doomed. terminating exchange
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::terminate: Terminating the exchange (exchange 97982)
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::terminate: Complete exchange (exchange 97982)
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::completeExchange: Enter.
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::callCBs: Calling 0 callbacks
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::callCBs: Done (exchange 97982)
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] initiatorExchange::reply_msg_state_handler: Message could not be handled (exchange 97982)
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::handleEvent: Exchange 97982 doomed
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::terminate: Terminating the exchange (exchange 97982)
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::terminate: Complete exchange (exchange 97982)
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::completeExchange: Enter.
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::callCBs: Calling 0 callbacks
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::callCBs: Done (exchange 97982)
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][tunnel] Killed TransportConnection (195976 Total: 6)
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][tunnel] HandleIncomingUDPPacket: handled 1
+
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] ikeInitialExchange_i::~ikeInitialExchange_i - Exchange 97982 deleted
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2]         >>> EXCHANGE: 97982
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2]         >>> END END END END END END END END END
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::~Exchange: exchenge is counted ----> going to decrement counter !
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] Exchange::~Exchange: before:: flag_to_check ----> 1
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] vpn1Mediator::getMediator: Enter
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] vpn1Mediator::getMediator: Enter
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][ikev2] ikev2Mediator::handle_Negotiation_Capacity: Entering !!!! 
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][tunnel] handleNegotiationCapacity: entring .
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][tunnel]  --- IKE negotiations per community Hash Table print --- 
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][tunnel]  [ 5 || 5,  10000 , 0 ] 
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][tunnel]  [ 4 || 4,  10000 , 0 ] 
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][tunnel]  [ 6 || 6,  10000 , 1 ] 
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][tunnel]  [ 1 || 1,  10000 , 0 ] 
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20] GetEntryIsakmpObjectsHashEx: received ipaddr 10.50.101.101  as key, found fwobj: cpvpn-diag-peer01
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20] fwipsechost_from_ipxaddr_ex: calling GetEntryXIsakmpObjectsHash for 10.50.101.101 (0) returned obj: 0x[removed]
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20] GetEntryCommunityHashX: received ipaddr: 10.50.101.101 as key, found community: cpvpn-diag-comm
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20] FindCommonCommunity: Found common community (IPv4 addr=10.50.101.101) (cpvpn-diag-comm) for cpvpn-diag-peer01
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][tunnel] handleNegotiationCapacity: find community id 6 with peer cpvpn-diag-peer01  
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][tunnel] handleNegotiationCapacity: request to delete negotiation for community id 6
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][tunnel] IkeNegotiationCapcityPerCommunityTable::DecrementIkeCommunityNegCapacityEntry: Entering . 
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][tunnel] IkeNegotiationCapcityPerCommunityTable::DecrementIkeCommunityNegCapacityEntry: decremnt count of current negotiation. 
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][tunnel]  --- IKE negotiations per community Hash Table print --- 
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][tunnel]  [ 5 || 5,  10000 , 0 ] 
+[iked1 147822 4064277824]@gwr8220[20 Dec  6:04:20][tunnel]  [ 4 || 4,  10000 , 0 ] 

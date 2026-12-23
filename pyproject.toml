@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cp-vpn"
+version = "1.2.0"
+description = "Show site-to-site VPN tunnel status from a Check Point gateway"
+license = { text = "GPL-3.0-only" }
+requires-python = ">=3.7"
+dependencies = []
+
+[tool.setuptools]
+packages = ["cp_vpn"]

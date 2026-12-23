@@ -1,0 +1,495 @@
+<Exchange serial="31" Peer="example-gw1" Dir="Inbound" Type="DPD">
+	<peerIP>192.0.2.11</peerIP>
+	<Message Valid="Yes" Initiator="Yes" Response="No" higherVer="No">
+		<arrivalTime>2026-12-09T00:05:48</arrivalTime>
+		<MsgID>5</MsgID>
+		<initSPI>a45e9a14a720070d</initSPI>
+		<respSPI>8ef42df6161a32bc</respSPI>
+		<Next>Encr</Next>
+		<Version>2.0</Version>
+		<Type>Informational</Type>
+		<Length>80</Length>
+		<Payloads>
+		</Payloads>
+	</Message>
+	<Message Valid="Yes" Initiator="No" Response="Yes" higherVer="No">
+		<arrivalTime>2026-12-09T00:05:48</arrivalTime>
+		<MsgID>5</MsgID>
+		<initSPI>a45e9a14a720070d</initSPI>
+		<respSPI>8ef42df6161a32bc</respSPI>
+		<Next>Encr</Next>
+		<Version>2.0</Version>
+		<Type>Informational</Type>
+		<Length>80</Length>
+		<Payloads>
+		</Payloads>
+	</Message>
+	<final_state>message sent</final_state>
+	<peerdesc>example-gw1</peerdesc>
+	<final_status>success (final)</final_status>
+</Exchange>
+<Exchange serial="33" Peer="example-gw1" Dir="Inbound" Type="Initial">
+	<peerIP>192.0.2.11</peerIP>
+	<Message Valid="Yes" Initiator="Yes" Response="No" higherVer="No">
+		<arrivalTime>2026-12-09T00:05:51</arrivalTime>
+		<MsgID>0</MsgID>
+		<initSPI>f41d296561c257fd</initSPI>
+		<respSPI>0000000000000000</respSPI>
+		<Next>SecurityAssociation</Next>
+		<Version>2.0</Version>
+		<Type>Initial</Type>
+		<Length>312</Length>
+		<Payloads>
+			<Payload Type="SecurityAssociation" Next="KeyExchange" Length="48" Critical="No">
+				<prop ID="1">
+					<encr>AES-GCM-256</encr>
+					<prf>PRF-SHA384</prf>
+					<Key-Exchange>Group 20 (384-bit random ECP group)</Key-Exchange>
+					<Key-Exchange Additional 1>ML-KEM 1024</Key-Exchange Additional 1>
+				</prop>
+			</Payload>
+			<Payload Type="KeyExchange" Next="Nonce" Length="104" Critical="No">
+				<Method>20</Method>
+				<Key>[removed]</Key>
+			</Payload>
+			<Payload Type="Nonce" Next="Notify" Length="36" Critical="No">
+				<ndata>[removed]</ndata>
+			</Payload>
+			<Payload Type="Notify" Next="Notify" Length="28" Critical="No">
+				<Protocol>0</Protocol>
+				<Type>NAT detection source IP</Type>
+				<spisize>0</spisize>
+				<ndata>[removed]</ndata>
+			</Payload>
+			<Payload Type="Notify" Next="Notify" Length="28" Critical="No">
+				<Protocol>0</Protocol>
+				<Type>NAT detection destination IP</Type>
+				<spisize>0</spisize>
+				<ndata>[removed]</ndata>
+			</Payload>
+			<Payload Type="Notify" Next="Notify" Length="8" Critical="No">
+				<Protocol>0</Protocol>
+				<Type>Unknown type</Type>
+				<spisize>0</spisize>
+			</Payload>
+			<Payload Type="Notify" Next="Notify" Length="16" Critical="No">
+				<Protocol>0</Protocol>
+				<Type>Unknown type</Type>
+				<spisize>0</spisize>
+				<ndata>00 02 00 03 00 04 00 05</ndata>
+			</Payload>
+			<Payload Type="Notify" Next="Notify" Length="8" Critical="No">
+				<Protocol>0</Protocol>
+				<Type>REDIRECT_SUPPORTED</Type>
+				<spisize>0</spisize>
+			</Payload>
+			<Payload Type="Notify" Next="None" Length="8" Critical="No">
+				<Protocol>0</Protocol>
+				<Type>Intermediate Exchange Supported</Type>
+				<spisize>0</spisize>
+			</Payload>
+		</Payloads>
+	</Message>
+	<Message Valid="Yes" Initiator="No" Response="Yes" higherVer="No">
+		<arrivalTime>2026-12-09T00:05:51</arrivalTime>
+		<MsgID>0</MsgID>
+		<initSPI>f41d296561c257fd</initSPI>
+		<respSPI>9351e61add0be47d</respSPI>
+		<Next>SecurityAssociation</Next>
+		<Version>2.0</Version>
+		<Type>Initial</Type>
+		<Length>272</Length>
+		<Payloads>
+			<Payload Type="SecurityAssociation" Next="KeyExchange" Length="48" Critical="No">
+				<prop ID="1">
+					<SPI>9351e61add0be47d</SPI>
+					<encr>AES-GCM-256</encr>
+					<prf>PRF-SHA384</prf>
+					<Key-Exchange>Group 20 (384-bit random ECP group)</Key-Exchange>
+					<Key-Exchange Additional 1>ML-KEM 1024</Key-Exchange Additional 1>
+				</prop>
+			</Payload>
+			<Payload Type="KeyExchange" Next="Nonce" Length="104" Critical="No">
+				<Method>20</Method>
+				<Key>[removed]</Key>
+			</Payload>
+			<Payload Type="Nonce" Next="Notify" Length="28" Critical="No">
+				<ndata>[removed]</ndata>
+			</Payload>
+			<Payload Type="Notify" Next="Notify" Length="28" Critical="No">
+				<Protocol>0</Protocol>
+				<Type>NAT detection source IP</Type>
+				<spisize>0</spisize>
+				<ndata>[removed]</ndata>
+			</Payload>
+			<Payload Type="Notify" Next="Notify" Length="28" Critical="No">
+				<Protocol>0</Protocol>
+				<Type>NAT detection destination IP</Type>
+				<spisize>0</spisize>
+				<ndata>[removed]</ndata>
+			</Payload>
+			<Payload Type="Notify" Next="None" Length="8" Critical="No">
+				<Protocol>0</Protocol>
+				<Type>Intermediate Exchange Supported</Type>
+				<spisize>0</spisize>
+			</Payload>
+		</Payloads>
+	</Message>
+	<final_state>message sent</final_state>
+	<peerdesc>example-gw1</peerdesc>
+	<final_status>success (final)</final_status>
+</Exchange>
+<Exchange serial="34" Peer="example-gw1" Dir="Inbound" Type="Intermediate">
+	<peerIP>192.0.2.11</peerIP>
+	<Message Valid="Yes" Initiator="Yes" Response="No" higherVer="No">
+		<arrivalTime>2026-12-09T00:05:51</arrivalTime>
+		<MsgID>1</MsgID>
+		<initSPI>f41d296561c257fd</initSPI>
+		<respSPI>9351e61add0be47d</respSPI>
+		<Next>Encr</Next>
+		<Version>2.0</Version>
+		<Type>Unknown Exchange type 43</Type>
+		<Length>1633</Length>
+		<Payloads>
+			<Payload Type="KeyExchange" Next="None" Length="1576" Critical="No">
+				<Method>37</Method>
+				<Key>[removed]</Key>
+			</Payload>
+		</Payloads>
+	</Message>
+	<Message Valid="Yes" Initiator="No" Response="Yes" higherVer="No">
+		<arrivalTime>2026-12-09T00:05:51</arrivalTime>
+		<MsgID>1</MsgID>
+		<initSPI>f41d296561c257fd</initSPI>
+		<respSPI>9351e61add0be47d</respSPI>
+		<Next>Encr</Next>
+		<Version>2.0</Version>
+		<Type>Unknown Exchange type 43</Type>
+		<Length>1640</Length>
+		<Payloads>
+			<Payload Type="KeyExchange" Next="None" Length="1576" Critical="No">
+				<Method>37</Method>
+				<Key>[removed]</Key>
+			</Payload>
+		</Payloads>
+	</Message>
+	<final_state>message sent</final_state>
+	<peerdesc>example-gw1</peerdesc>
+	<final_status>success (final)</final_status>
+</Exchange>
+<Exchange serial="35" Peer="example-gw1" Dir="Inbound" Type="Authentication">
+	<peerIP>192.0.2.11</peerIP>
+	<Message Valid="Yes" Initiator="Yes" Response="No" higherVer="No">
+		<arrivalTime>2026-12-09T00:05:51</arrivalTime>
+		<MsgID>2</MsgID>
+		<initSPI>f41d296561c257fd</initSPI>
+		<respSPI>9351e61add0be47d</respSPI>
+		<Next>Encr</Next>
+		<Version>2.0</Version>
+		<Type>Authentication</Type>
+		<Length>290</Length>
+		<Payloads>
+			<Payload Type="IDi" Next="Notify" Length="12" Critical="No">
+				<Type>IPV4_ADDR</Type>
+				<Data>192.0.2.11</Data>
+			</Payload>
+			<Payload Type="Notify" Next="CertReq" Length="8" Critical="No">
+				<Protocol>0</Protocol>
+				<Type>Initial contact</Type>
+				<spisize>0</spisize>
+			</Payload>
+			<Payload Type="CertReq" Next="IDr" Length="45" Critical="No">
+				<encoding>X.509 Certificate - Signature</encoding>
+				<CA><hash>[removed]</hash></CA>
+				<CA><hash>[removed]</hash></CA>
+			</Payload>
+			<Payload Type="IDr" Next="Auth" Length="12" Critical="No">
+				<Type>IPV4_ADDR</Type>
+				<Data>10.50.104.144</Data>
+			</Payload>
+			<Payload Type="Auth" Next="SecurityAssociation" Length="56" Critical="No">
+				<Method>Shared Secret</Method>
+				<ndata>[removed]</ndata>
+			</Payload>
+			<Payload Type="SecurityAssociation" Next="TSi" Length="36" Critical="No">
+				<prop ID="1">
+					<SPI>cfc99456</SPI>
+					<encr>AES-GCM-256</encr>
+					<esn>No ESN</esn>
+				</prop>
+			</Payload>
+			<Payload Type="TSi" Next="TSr" Length="24" Critical="No">
+				<Count>1</Count>
+				<TrafficSelector Type="TS_IPV4_ADDR_RANGE" Length="16">
+					<range>198.51.100.0 - 198.51.100.255</range>
+				</TrafficSelector>
+			</Payload>
+			<Payload Type="TSr" Next="Notify" Length="24" Critical="No">
+				<Count>1</Count>
+				<TrafficSelector Type="TS_IPV4_ADDR_RANGE" Length="16">
+					<range>10.50.184.0 - 10.50.184.255</range>
+				</TrafficSelector>
+			</Payload>
+			<Payload Type="Notify" Next="Notify" Length="8" Critical="No">
+				<Protocol>0</Protocol>
+				<Type>EAP_ONLY_AUTHENTICATION</Type>
+				<spisize>0</spisize>
+			</Payload>
+			<Payload Type="Notify" Next="None" Length="8" Critical="No">
+				<Protocol>0</Protocol>
+				<Type>Message ID sync (RFC 6311) is supported</Type>
+				<spisize>0</spisize>
+			</Payload>
+		</Payloads>
+	</Message>
+	<Message Valid="Yes" Initiator="No" Response="Yes" higherVer="No">
+		<arrivalTime>2026-12-09T00:05:51</arrivalTime>
+		<MsgID>2</MsgID>
+		<initSPI>f41d296561c257fd</initSPI>
+		<respSPI>9351e61add0be47d</respSPI>
+		<Next>Encr</Next>
+		<Version>2.0</Version>
+		<Type>Authentication</Type>
+		<Length>272</Length>
+		<Payloads>
+			<Payload Type="IDr" Next="Auth" Length="12" Critical="No">
+				<Type>IPV4_ADDR</Type>
+				<Data>10.50.104.144</Data>
+			</Payload>
+			<Payload Type="Auth" Next="Notify" Length="56" Critical="No">
+				<Method>Shared Secret</Method>
+				<ndata>[removed]</ndata>
+			</Payload>
+			<Payload Type="Notify" Next="SecurityAssociation" Length="40" Critical="No">
+				<Protocol>0</Protocol>
+				<Type>Quick Crash Detection Token</Type>
+				<spisize>0</spisize>
+				<ndata>[removed]</ndata>
+			</Payload>
+			<Payload Type="SecurityAssociation" Next="TSi" Length="36" Critical="No">
+				<prop ID="1">
+					<SPI>1f396369</SPI>
+					<encr>AES-GCM-256</encr>
+					<esn>No ESN</esn>
+				</prop>
+			</Payload>
+			<Payload Type="TSi" Next="TSr" Length="24" Critical="No">
+				<Count>1</Count>
+				<TrafficSelector Type="TS_IPV4_ADDR_RANGE" Length="16">
+					<range>198.51.100.0 - 198.51.100.255</range>
+				</TrafficSelector>
+			</Payload>
+			<Payload Type="TSr" Next="Notify" Length="24" Critical="No">
+				<Count>1</Count>
+				<TrafficSelector Type="TS_IPV4_ADDR_RANGE" Length="16">
+					<range>10.50.184.0 - 10.50.184.255</range>
+				</TrafficSelector>
+			</Payload>
+			<Payload Type="Notify" Next="Notify" Length="8" Critical="No">
+				<Protocol>0</Protocol>
+				<Type>ESP TFC (Flow Confidentiality) padding not supported</Type>
+				<spisize>0</spisize>
+			</Payload>
+			<Payload Type="Notify" Next="None" Length="8" Critical="No">
+				<Protocol>0</Protocol>
+				<Type>Non first fragments also</Type>
+				<spisize>0</spisize>
+			</Payload>
+		</Payloads>
+	</Message>
+	<final_state>message sent</final_state>
+	<peerdesc>example-gw1</peerdesc>
+	<final_status>success (final)</final_status>
+</Exchange>
+<Exchange serial="36" Peer="example-gw1" Dir="Inbound" Type="[IPsec] Create Child SA">
+	<peerIP>192.0.2.11</peerIP>
+	<Message Valid="Yes" Initiator="Yes" Response="No" higherVer="No">
+		<arrivalTime>2026-12-09T00:06:00</arrivalTime>
+		<MsgID>3</MsgID>
+		<initSPI>f41d296561c257fd</initSPI>
+		<respSPI>9351e61add0be47d</respSPI>
+		<Next>Encr</Next>
+		<Version>2.0</Version>
+		<Type>Create Child SA</Type>
+		<Length>309</Length>
+		<Payloads>
+			<Payload Type="Notify" Next="SecurityAssociation" Length="12" Critical="No">
+				<Protocol>ESP</Protocol>
+				<Type>Rekey SA</Type>
+				<spisize>4</spisize>
+				<SPI>cfc99456</SPI>
+			</Payload>
+			<Payload Type="SecurityAssociation" Next="Nonce" Length="52" Critical="No">
+				<prop ID="1">
+					<SPI>c52607cb</SPI>
+					<encr>AES-GCM-256</encr>
+					<Key-Exchange>Group 20 (384-bit random ECP group)</Key-Exchange>
+					<esn>No ESN</esn>
+					<Key-Exchange Additional 1>ML-KEM 1024</Key-Exchange Additional 1>
+				</prop>
+			</Payload>
+			<Payload Type="Nonce" Next="KeyExchange" Length="36" Critical="No">
+				<ndata>[removed]</ndata>
+			</Payload>
+			<Payload Type="KeyExchange" Next="TSi" Length="104" Critical="No">
+				<Method>20</Method>
+				<Key>[removed]</Key>
+			</Payload>
+			<Payload Type="TSi" Next="TSr" Length="24" Critical="No">
+				<Count>1</Count>
+				<TrafficSelector Type="TS_IPV4_ADDR_RANGE" Length="16">
+					<range>198.51.100.0 - 198.51.100.255</range>
+				</TrafficSelector>
+			</Payload>
+			<Payload Type="TSr" Next="None" Length="24" Critical="No">
+				<Count>1</Count>
+				<TrafficSelector Type="TS_IPV4_ADDR_RANGE" Length="16">
+					<range>10.50.184.0 - 10.50.184.255</range>
+				</TrafficSelector>
+			</Payload>
+		</Payloads>
+	</Message>
+	<Message Valid="Yes" Initiator="No" Response="Yes" higherVer="No">
+		<arrivalTime>2026-12-09T00:06:00</arrivalTime>
+		<MsgID>3</MsgID>
+		<initSPI>f41d296561c257fd</initSPI>
+		<respSPI>9351e61add0be47d</respSPI>
+		<Next>Encr</Next>
+		<Version>2.0</Version>
+		<Type>Create Child SA</Type>
+		<Length>320</Length>
+		<Payloads>
+			<Payload Type="SecurityAssociation" Next="Nonce" Length="52" Critical="No">
+				<prop ID="1">
+					<SPI>ce438fae</SPI>
+					<encr>AES-GCM-256</encr>
+					<Key-Exchange>Group 20 (384-bit random ECP group)</Key-Exchange>
+					<esn>No ESN</esn>
+					<Key-Exchange Additional 1>ML-KEM 1024</Key-Exchange Additional 1>
+				</prop>
+			</Payload>
+			<Payload Type="Nonce" Next="KeyExchange" Length="28" Critical="No">
+				<ndata>[removed]</ndata>
+			</Payload>
+			<Payload Type="KeyExchange" Next="TSi" Length="104" Critical="No">
+				<Method>20</Method>
+				<Key>[removed]</Key>
+			</Payload>
+			<Payload Type="TSi" Next="TSr" Length="24" Critical="No">
+				<Count>1</Count>
+				<TrafficSelector Type="TS_IPV4_ADDR_RANGE" Length="16">
+					<range>198.51.100.0 - 198.51.100.255</range>
+				</TrafficSelector>
+			</Payload>
+			<Payload Type="TSr" Next="Notify" Length="24" Critical="No">
+				<Count>1</Count>
+				<TrafficSelector Type="TS_IPV4_ADDR_RANGE" Length="16">
+					<range>10.50.184.0 - 10.50.184.255</range>
+				</TrafficSelector>
+			</Payload>
+			<Payload Type="Notify" Next="Notify" Length="8" Critical="No">
+				<Protocol>ESP</Protocol>
+				<Type>ESP TFC (Flow Confidentiality) padding not supported</Type>
+				<spisize>0</spisize>
+			</Payload>
+			<Payload Type="Notify" Next="Notify" Length="8" Critical="No">
+				<Protocol>ESP</Protocol>
+				<Type>Non first fragments also</Type>
+				<spisize>0</spisize>
+			</Payload>
+			<Payload Type="Notify" Next="None" Length="12" Critical="No">
+				<Protocol>0</Protocol>
+				<Type>Additional Key Exchange</Type>
+				<spisize>0</spisize>
+				<ndata>5d b2 01 a6</ndata>
+			</Payload>
+		</Payloads>
+	</Message>
+	<final_state>message sent</final_state>
+	<peerdesc>example-gw1</peerdesc>
+	<final_status>success (final)</final_status>
+</Exchange>
+<Exchange serial="37" Peer="example-gw1" Dir="Inbound" Type="Follow Up">
+	<peerIP>192.0.2.11</peerIP>
+	<Message Valid="Yes" Initiator="Yes" Response="No" higherVer="No">
+		<arrivalTime>2026-12-09T00:06:00</arrivalTime>
+		<MsgID>4</MsgID>
+		<initSPI>f41d296561c257fd</initSPI>
+		<respSPI>9351e61add0be47d</respSPI>
+		<Next>Encr</Next>
+		<Version>2.0</Version>
+		<Type>Unknown Exchange type 44</Type>
+		<Length>1645</Length>
+		<Payloads>
+			<Payload Type="KeyExchange" Next="Notify" Length="1576" Critical="No">
+				<Method>37</Method>
+				<Key>[removed]</Key>
+			</Payload>
+			<Payload Type="Notify" Next="None" Length="12" Critical="No">
+				<Protocol>0</Protocol>
+				<Type>Additional Key Exchange</Type>
+				<spisize>0</spisize>
+				<ndata>5d b2 01 a6</ndata>
+			</Payload>
+		</Payloads>
+	</Message>
+	<Message Valid="Yes" Initiator="No" Response="Yes" higherVer="No">
+		<arrivalTime>2026-12-09T00:06:00</arrivalTime>
+		<MsgID>4</MsgID>
+		<initSPI>f41d296561c257fd</initSPI>
+		<respSPI>9351e61add0be47d</respSPI>
+		<Next>Encr</Next>
+		<Version>2.0</Version>
+		<Type>Unknown Exchange type 44</Type>
+		<Length>1640</Length>
+		<Payloads>
+			<Payload Type="KeyExchange" Next="None" Length="1576" Critical="No">
+				<Method>37</Method>
+				<Key>[removed]</Key>
+			</Payload>
+		</Payloads>
+	</Message>
+	<final_state>message sent</final_state>
+	<peerdesc>example-gw1</peerdesc>
+	<final_status>success (final)</final_status>
+</Exchange>
+<Exchange serial="38" Peer="example-gw1" Dir="Inbound" Type="Informational">
+	<peerIP>192.0.2.11</peerIP>
+	<Message Valid="Yes" Initiator="Yes" Response="No" higherVer="No">
+		<arrivalTime>2026-12-09T00:06:00</arrivalTime>
+		<MsgID>5</MsgID>
+		<initSPI>f41d296561c257fd</initSPI>
+		<respSPI>9351e61add0be47d</respSPI>
+		<Next>Encr</Next>
+		<Version>2.0</Version>
+		<Type>Informational</Type>
+		<Length>69</Length>
+		<Payloads>
+			<Payload Type="Delete" Next="None" Length="12" Critical="No">
+				<Protocol>ESP</Protocol>
+				<Count>1</Count>
+				<SPI>cfc99456</SPI>
+			</Payload>
+		</Payloads>
+	</Message>
+	<Message Valid="Yes" Initiator="No" Response="Yes" higherVer="No">
+		<arrivalTime>2026-12-09T00:06:00</arrivalTime>
+		<MsgID>5</MsgID>
+		<initSPI>f41d296561c257fd</initSPI>
+		<respSPI>9351e61add0be47d</respSPI>
+		<Next>Encr</Next>
+		<Version>2.0</Version>
+		<Type>Informational</Type>
+		<Length>72</Length>
+		<Payloads>
+			<Payload Type="Delete" Next="None" Length="12" Critical="No">
+				<Protocol>ESP</Protocol>
+				<Count>1</Count>
+				<SPI>1f396369</SPI>
+			</Payload>
+		</Payloads>
+	</Message>
+	<final_state>message sent</final_state>
+	<peerdesc>example-gw1</peerdesc>
+	<final_status>success (final)</final_status>
+</Exchange>

@@ -1,0 +1,38 @@
+@@CPVPN@@ hostname
+gw
+@@CPVPN@@ version
+Check Point Gaia R82.20
+@@CPVPN@@ clock_before
+1797773876 2026 -0500
+@@CPVPN@@ tlist_before
++-----------------------------------------------+----------------------------------+---------------------+
+| Peer: 10.50.101.101 - cpvpn-diag-peer01       | MSA:     [removed]               | i: 0  ref:     3    |
+| Methods: ESP Tunnel PFS AES-256 SHA256 grp:19 |                                  | i: 2  ref:     1    |
+| Local TS:  10.50.184.0/24                     | In Stat:   45.09 KB, 168.00  Bps |                     |
+| Remote TS: 10.131.101.0/24                    | Out Stat:  68.66 KB, 168.00  Bps |                     |
+| MSPI:        5 (i:  0, p:  0, d:  1)          | Out SPI: 00000000                |                     |
+| Tunnel created:      Dec 20 08:02:06          | IPsec, IKEv2                     |                     |
+| Tunnel expiration:   Dec 20 09:02:06          | Connected                        |                     |
++-----------------------------------------------+----------------------------------+---------------------+
+@@CPVPN@@ clock
+1797773882 2026 -0500
+@@CPVPN@@ tlist
++-----------------------------------------------+----------------------------------+---------------------+
+| Peer: 10.50.101.101 - cpvpn-diag-peer01       | MSA:     [removed]               | i: 0  ref:     3    |
+| Methods: ESP Tunnel PFS AES-256 SHA256 grp:19 |                                  | i: 2  ref:     1    |
+| Local TS:  10.50.184.0/24                     | In Stat:   45.09 KB,   0.00  Bps |                     |
+| Remote TS: 10.131.101.0/24                    | Out Stat:  68.66 KB,   0.00  Bps |                     |
+| MSPI:        5 (i:  0, p:  0, d:  1)          | Out SPI: 00000000                |                     |
+| Tunnel created:      Dec 20 08:02:06          | IPsec, IKEv2                     |                     |
+| Tunnel expiration:   Dec 20 09:02:06          | Connected                        |                     |
++-----------------------------------------------+----------------------------------+---------------------+
+@@CPVPN@@ ike
+Peer 10.50.101.101 , cpvpn-diag-peer01 SAs:
+
+	IKEv2 SA <0000000000000000,0000000000000000>
+@@CPVPN@@ routing
+<0a326565, 0a326565; 0a326565, 00000000, 00000000, 00000006, 00000001, 0a326565, 0a326565>
+<0a326890, 0a326890; 0a326890, 00000000, 00000000, fffffffe, 00000001, 0a326890, 0a326890>
+<0a32b800, 0a32b8ff; 0a326890, 00000000, 00000000, fffffffe, 00000001, 0a32b800, 0a32b8ff>
+<0a836500, 0a8365ff; 0a326565, 00000000, 00000000, 00000006, 00000001, 0a836500, 0a8365ff>
+@@CPVPN@@ end

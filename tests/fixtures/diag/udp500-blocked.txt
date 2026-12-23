@@ -1,0 +1,95 @@
+@@CPVPN@@ hostname
+gw
+@@CPVPN@@ clock
+1797771274 2026 -0500
+@@CPVPN@@ version
+Check Point Gaia R82.20
+@@CPVPN@@ tlist
++-----------------------------------------------+----------------------------------+---------------------+
+| Peer: 10.50.101.101 - cpvpn-diag-peer01       | MSA:     [removed]               | i: 0  ref:     3    |
+| Methods: ESP Tunnel PFS AES-256 SHA256 grp:19 |                                  |                     |
+| Local TS:  10.50.184.0/24                     | In Stat:   36.67 KB,   0.00  Bps |                     |
+| Remote TS: 10.131.101.0/24                    | Out Stat:  58.29 KB,   0.00  Bps |                     |
+| MSPI:        5 (i:  0, p:  0, d:  1)          | No outbound SPI                  |                     |
+| Tunnel created:                               | IPsec, IKEv1                     |                     |
+| Tunnel expiration:                            | Disconnected                     |                     |
++-----------------------------------------------+----------------------------------+---------------------+
+@@CPVPN@@ ike
+@@CPVPN@@ routing
+<0a326565, 0a326565; 0a326565, 00000000, 00000000, 00000006, 00000001, 0a326565, 0a326565>
+<0a326890, 0a326890; 0a326890, 00000000, 00000000, fffffffe, 00000001, 0a326890, 0a326890>
+<0a32b800, 0a32b8ff; 0a326890, 00000000, 00000000, fffffffe, 00000001, 0a32b800, 0a32b8ff>
+<0a836500, 0a8365ff; 0a326565, 00000000, 00000000, 00000006, 00000001, 0a836500, 0a8365ff>
+@@CPVPN@@ ikev2trace
+<Exchange serial="98809" Peer="cpvpn-diag-peer01" Dir="Outbound" Type="Initial">
+ <peerIP>10.50.101.101</peerIP>
+ <Message Valid="Yes" Initiator="Yes" Response="No" higherVer="No">
+  <arrivalTime>2026-12-20T07:52:06</arrivalTime>
+  <Type>Initial</Type>
+  <Payloads>
+   <Payload Type="SecurityAssociation" Next="KeyExchange" Length="48" Critical="No">
+    <prop ID="1">
+     <encr>AES-256</encr>
+     <prf>PRF-SHA256</prf>
+     <integ>HMAC-SHA2-256</integ>
+     <Key-Exchange>Group 19 (256-bit random ECP group)</Key-Exchange>
+    </prop>
+   </Payload>
+  </Payloads>
+ </Message>
+ <final_state>waiting for arriving message</final_state>
+ <peerdesc>cpvpn-diag-peer01</peerdesc>
+ <final_status>failure (final)</final_status>
+</Exchange>
+@@CPVPN@@ ikedlog
+[vpnd 147814 4064499008]@gw[20 Dec  7:53:14][CRLCache] get_delta_crl_timeout: delta timeout (1800).
+[vpnd 147814 4064499008]@gw[20 Dec  7:53:14][CRLCache] get_crl_timeout: timeout: (86400), delta timeout (1800).
+[vpnd 147814 4064499008]@gw[20 Dec  7:53:14][CRLCache] get_delta_crl_timeout: delta timeout (1800).
+[vpnd 147814 4064499008]@gw[20 Dec  7:53:14][CRLCache] get_crl_timeout: timeout: (86400), delta timeout (1800).
+[vpnd 147814 4064499008]@gw[20 Dec  7:53:14][CRLCache] get_delta_crl_timeout: delta timeout (1800).
+[vpnd 147814 4064499008]@gw[20 Dec  7:53:14][CRLCache] get_crl_timeout: timeout: (86400), delta timeout (1800).
+[iked0 147821 4064683328]@gw[20 Dec  7:53:13][CRLCache] get_delta_crl_timeout: delta timeout (1800).
+[iked0 147821 4064683328]@gw[20 Dec  7:53:13][CRLCache] get_crl_timeout: timeout: (86400), delta timeout (1800).
+[iked0 147821 4064683328]@gw[20 Dec  7:53:13][CRLCache] get_delta_crl_timeout: delta timeout (1800).
+[iked0 147821 4064683328]@gw[20 Dec  7:53:13][CRLCache] get_crl_timeout: timeout: (86400), delta timeout (1800).
+[iked0 147821 4064683328]@gw[20 Dec  7:53:13][CRLCache] get_delta_crl_timeout: delta timeout (1800).
+[iked0 147821 4064683328]@gw[20 Dec  7:53:13][CRLCache] get_crl_timeout: timeout: (86400), delta timeout (1800).
+[iked1 147822 4064277824]@gw[20 Dec  7:52:06] GetEntryIsakmpObjectsHashEx: received ipaddr 10.50.101.101  as key, found fwobj: cpvpn-diag-peer01
+[iked1 147822 4064277824]@gw[20 Dec  7:52:06][ikev2]         >>> EXCHANGE: 'Initial for initiator' (98809)
+[iked1 147822 4064277824]@gw[20 Dec  7:52:06][ikev2] rexmission_opaque::Xmit: Sent 236 bytes using UDP (IPv4) to 10.50.101.101 (1/12)
+[iked1 147822 4064277824]@gw[20 Dec  7:52:06][ikev2]         >>> EXCHANGE: 'Initial for initiator' (98809)
+[iked1 147822 4064277824]@gw[20 Dec  7:52:07][ikev2] rexmission_opaque::Xmit: Sent 236 bytes using UDP (IPv4) to 10.50.101.101 (2/12)
+[iked1 147822 4064277824]@gw[20 Dec  7:52:08][ikev2] rexmission_opaque::Xmit: Sent 236 bytes using UDP (IPv4) to 10.50.101.101 (3/12)
+[iked1 147822 4064277824]@gw[20 Dec  7:52:10][ikev2] rexmission_opaque::Xmit: Sent 236 bytes using UDP (IPv4) to 10.50.101.101 (4/12)
+[iked1 147822 4064277824]@gw[20 Dec  7:52:12][ikev2]         >>> EXCHANGE: 98810
+[iked1 147822 4064277824]@gw[20 Dec  7:52:13][ikev2] rexmission_opaque::Xmit: Sent 236 bytes using UDP (IPv4) to 10.50.101.101 (5/12)
+[iked1 147822 4064277824]@gw[20 Dec  7:52:17][ikev2] rexmission_opaque::Xmit: Sent 236 bytes using UDP (IPv4) to 10.50.101.101 (6/12)
+[iked1 147822 4064277824]@gw[20 Dec  7:52:22][ikev2]         >>> EXCHANGE: 98811
+[iked1 147822 4064277824]@gw[20 Dec  7:52:23][ikev2] rexmission_opaque::Xmit: Sent 236 bytes using UDP (IPv4) to 10.50.101.101 (7/12)
+[iked1 147822 4064277824]@gw[20 Dec  7:52:31][ikev2] rexmission_opaque::Xmit: Sent 236 bytes using UDP (IPv4) to 10.50.101.101 (8/12)
+[iked1 147822 4064277824]@gw[20 Dec  7:52:32][ikev2]         >>> EXCHANGE: 98812
+[iked1 147822 4064277824]@gw[20 Dec  7:52:42][ikev2] rexmission_opaque::Xmit: Sent 236 bytes using UDP (IPv4) to 10.50.101.101 (9/12)
+[iked1 147822 4064277824]@gw[20 Dec  7:52:56][ikev2]         >>> EXCHANGE: 'Initial for initiator' (98809)
+[iked1 147822 4064277824]@gw[20 Dec  7:52:56][ikev2] Exchange::handleEvent: Timeout reached for exchange 98809 of type 'Initial for initiator' and state: waiting for arriving message
+[iked1 147822 4064277824]@gw[20 Dec  7:52:56][ikev2] stateMachine::getTransition: got handler member 0x[removed] for event Exchange Timed Out (state is waiting for arriving message)
+[iked1 147822 4064277824]@gw[20 Dec  7:52:56][ikev2] Exchange::timeout_state_handler: Exchange timed out in state waiting for arriving message. status initial, id 98809
+[iked1 147822 4064277824]@gw[20 Dec  7:52:56][ikev2] Exchange::setStatus: Changing status from: initial to: timeout (final)..
+[iked1 147822 4064277824]@gw[20 Dec  7:52:56][ikev2] Exchange::setLog: Setting log message:
+Exchange failed: timeout reached...
+[iked1 147822 4064277824]@gw[20 Dec  7:52:56][ikev2] ikev2Mediator::getIKEPeerObj: entering: ipaddr 10.50.101.101
+[iked1 147822 4064277824]@gw[20 Dec  7:52:56][ikev2] Exchange::handleEvent: Exchange 98809 timed out
+[iked1 147822 4064277824]@gw[20 Dec  7:52:56][ikev2] Exchange::setStatus: Status is already final (timeout (final)) and cannot be changed to error (final)..
+[iked1 147822 4064277824]@gw[20 Dec  7:52:56][ikev2] ikeExchangeFlowHandler::exchangeCompleted: Exchange 'Initial for initiator' (id: 98809) has failed. status=timeout (final), state=waiting for arriving message
+[iked1 147822 4064277824]@gw[20 Dec  7:52:56][ikev2]         >>> EXCHANGE: 98809
+[iked1 147822 4064277824]@gw[20 Dec  7:52:58][ikev2] rexmission_opaque::Xmit: Sent 236 bytes using UDP (IPv4) to 10.50.101.101 (10/12)
+[iked1 147822 4064277824]@gw[20 Dec  7:53:12][ikev2]         >>> EXCHANGE: 98816
+[iked1 147822 4064277824]@gw[20 Dec  7:53:18][CRLCache] get_delta_crl_timeout: delta timeout (1800).
+[iked1 147822 4064277824]@gw[20 Dec  7:53:18][CRLCache] get_crl_timeout: timeout: (86400), delta timeout (1800).
+[iked1 147822 4064277824]@gw[20 Dec  7:53:18][CRLCache] get_delta_crl_timeout: delta timeout (1800).
+[iked1 147822 4064277824]@gw[20 Dec  7:53:18][CRLCache] get_crl_timeout: timeout: (86400), delta timeout (1800).
+[iked1 147822 4064277824]@gw[20 Dec  7:53:18][CRLCache] get_delta_crl_timeout: delta timeout (1800).
+[iked1 147822 4064277824]@gw[20 Dec  7:53:18][CRLCache] get_crl_timeout: timeout: (86400), delta timeout (1800).
+[iked1 147822 4064277824]@gw[20 Dec  7:53:21][ikev2] rexmission_opaque::Xmit: Sent 236 bytes using UDP (IPv4) to 10.50.101.101 (11/12)
+[iked1 147822 4064277824]@gw[20 Dec  7:53:52][ikev2]         >>> EXCHANGE: 98820
+[iked1 147822 4064277824]@gw[20 Dec  7:53:53][ikev2] rexmission_opaque::Xmit: Sent 236 bytes using UDP (IPv4) to 10.50.101.101 (12/12)
+@@CPVPN@@ end
