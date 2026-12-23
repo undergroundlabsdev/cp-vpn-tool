@@ -13,6 +13,7 @@ from .collect import split_sections
 from .pairs import SubnetPairs, subnet_pairs
 
 UP, PARTIAL, IKE_ONLY, DOWN = "UP", "PARTIAL", "IKE-ONLY", "DOWN"
+UNKNOWN = "UNKNOWN"  # only of a diagnosis: the tunnel list did not come
 
 
 @dataclass
@@ -71,7 +72,10 @@ def build(raw: str) -> Snapshot:
     # R82.20 lists an empty entry for a while after a failed attempt.
     tunnels = [t for t in parse.parse_tlist(sec.get("tlist", ""), now) if t.created or t.state.lower() == "connected"]
     inbound = parse.parse_inbound_spi(sec.get("inbound_spi", ""))
+    counters = parse.parse_cpstat(sec.get("cpstat", ""))
     for t in tunnels:
+        t.note = parse.missing_inbound(t, sec.get("inbound_spi_before"), sec.get("inbound_spi"),
+                                       counters.get("IPsec current Inbound SAs", ""))
         t.in_spi = parse.complete_spi(t.in_spi, t.peer_ip, inbound)
     ike = parse.parse_ike(sec.get("ike", ""))
     routes = parse.parse_routing(sec.get("routing", ""))
@@ -124,7 +128,7 @@ def build(raw: str) -> Snapshot:
         now=now,
         local_domain=local_domain,
         peers=plist,
-        counters=parse.parse_cpstat(sec.get("cpstat", "")),
+        counters=counters,
         address=address,
     )
 

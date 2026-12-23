@@ -23,7 +23,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 HEADER = """\
-# cp-vpn gateways: one section per gateway, used by "cp-vpn tui".
+# cp-vpn gateways: one section per gateway, used by "cp-vpn tui"
+# and "cp-vpn --all-gateways".
 # Give the section name in place of a host to use one: cp-vpn NAME
 # Edit freely. Keys: host (required), user, port, identity (SSH key file).
 # The section name is the tab label; the order here is the order of the tabs.

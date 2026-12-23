@@ -39,9 +39,12 @@ TLIST_LARVAL = f"""\
 """
 
 
+NO_TUNNELS = "There are no tunnels"
+
+
 def raw(trace="", log="", tlist="", now=NOW):
     return (f"@@CPVPN@@ hostname\ngw\n@@CPVPN@@ clock\n{int(now.timestamp())} {now.year} -0500\n"
-            f"@@CPVPN@@ tlist\n{tlist}\n@@CPVPN@@ routing\n{ROUTES}\n"
+            f"@@CPVPN@@ tlist\n{tlist or NO_TUNNELS}\n@@CPVPN@@ routing\n{ROUTES}\n"
             f"@@CPVPN@@ ikev2trace\n{trace}\n@@CPVPN@@ ikedlog\n{log}\n@@CPVPN@@ end\n")
 
 

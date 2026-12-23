@@ -1,0 +1,23 @@
+{
+ "format": 1,
+ "gateways": {
+  "203.0.113.10": {
+   "checked": 1798021485.5212498,
+   "error": "",
+   "name": "gw-hq",
+   "peers": {
+    "198.51.100.20": {
+     "communities": [],
+     "name": "branch01",
+     "status": "UP"
+    },
+    "198.51.100.30": {
+     "communities": [],
+     "name": "branch02",
+     "status": "DOWN"
+    }
+   },
+   "since": ""
+  }
+ }
+}

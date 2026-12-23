@@ -18,7 +18,8 @@ import secrets
 
 from . import parse
 from .collect import MARKER, split_sections
-from .diagnose import _DONE_RE, _LOG_PEER_RE, _LOG_RE, _NAME_RE, _NEW_WORK, _VERSION_RE, _XMIT_RE
+from .diagnose import (_DONE_RE, _LOG_PEER_RE, _LOG_RE, _NAME_RE, _NEW_WORK, _REPORT_RE, _VERSION_RE, _XMIT_RE,
+                       report_lines)
 from .trace import Exchange, Message, Node, Payload, parse_trace
 
 _IP = r"(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?![\w]|\.\d)"
@@ -270,6 +271,8 @@ class _Writer:
             out.append(f"<{spi}; {x}, {y}, {self.a.hex(here)}, {self.a.hex(there)}; 0/0>")
         return out + [x for x in body.splitlines() if self._timed_out(x)]
 
+    _inbound_spi_before = _inbound_spi
+
     def _gateways(self, body: str) -> list[str]:
         return [f"{self.a.ip(ip)} {self.peer(name)}" for ip, name in parse.parse_gateways(body).items()
                 if ":" not in ip]
@@ -350,6 +353,31 @@ class _Writer:
                 out.append(f"[{thread}]@gateway[{day} {month} {clock}] {self._logged(line, text)}")
             elif in_message:
                 out.append(self._said(line.strip()))
+        return out
+
+    def _fwlog(self, body: str) -> list[str]:
+        out = []
+        for line in body.split("\n"):
+            m = _REPORT_RE.match(line)
+            if not m:
+                out += [line] if re.match(r"(records: \d+|timed out|failed|switched|dropped: \?)\Z", line) else []
+                lost = re.match(r"dropped: ([0-9.]+)\Z", line)
+                out += [f"dropped: {self._address(lost.group(1))}"] if lost else []
+                continue
+            day, clock, action, src, dst, rest = m.groups()
+            peer = re.search(r"peer gateway: ([0-9.]+)", rest)
+            version = re.search(r"encryption failure:: (Ike version: ikev[12] not supported for peer): ", rest)
+            told = re.search(r"IKE:: (Initial|Auth|Child SA|Informational) exchange: (.*?)(?:; CookieI: .*)?$", rest)
+            when = " ".join(filter(None, (day, clock, action)))
+            text = f"{when} src: {self._address(src)}; dst: {self._address(dst)};"
+            ip = self._address(peer.group(1)) if peer else ""
+            if version:
+                text += f" encryption failure:: {version.group(1)}: {ip}.;"
+            text += f" peer gateway: {ip}; scheme:: IKE"
+            if told:
+                said = "(+)".join(self._said(x) for x in report_lines(told.group(2)))
+                text += f"; IKE:: {told.group(1)} exchange: {said}"
+            out.append(text)
         return out
 
     def _logged(self, line: str, text: str) -> str:

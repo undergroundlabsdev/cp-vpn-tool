@@ -5,11 +5,14 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import os
+import re
 import sys
 import time
 import traceback
-from dataclasses import replace
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from . import COPYRIGHT, __version__, gateways, render
@@ -79,11 +82,36 @@ def _require_target(ap: argparse.ArgumentParser, args: argparse.Namespace, how: 
         ap.error("no user given; pass it with -u USER, or set CP_VPN_USER")
 
 
+def _require_targets(ap: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    """--all-gateways: args.each has the arguments for each gateway of the file."""
+    path = _gateways_path(args)
+    try:
+        found = gateways.load(path)
+    except gateways.GatewaysFileError as e:
+        ap.error(str(e))
+    if not found:
+        ap.error(f"--all-gateways: {path} {'has no gateways' if path.exists() else 'does not exist'}. "
+                 "To make it: cp-vpn tui HOST ... -u USER --save")
+    args.each, args.local, seen = [], False, set()
+    for g in found:
+        one = copy.copy(args)
+        # As in the live view: the options are for what the file leaves out.
+        one.host, one.section = g.host, g.name
+        one.user = g.user or args.user or os.environ.get("CP_VPN_USER")
+        one.port, one.identity = g.port or args.port or 22, g.identity or args.identity
+        if not one.user:
+            ap.error(f"no user for [{g.name}] in {path}; add 'user = NAME' there, or pass it with -u USER")
+        if (one.host.lower(), one.port) not in seen:  # one gateway under two names counts once
+            args.each.append(one)
+        seen.add((one.host.lower(), one.port))
+
+
 def _target(args: argparse.Namespace) -> Target:
     if args.local:
         return Target("", "", local=True)
     return Target(args.host, args.user, args.port, args.identity,
-                  extra_ssh_opts=[x for o in args.ssh_opts for x in ("-o", o)])
+                  extra_ssh_opts=[x for o in args.ssh_opts for x in ("-o", o)],
+                  batch=getattr(args, "all_gateways", False))  # several password prompts at a time would mix
 
 
 class _HelpFormatter(argparse.RawDescriptionHelpFormatter):
@@ -107,10 +135,25 @@ def _cplog_address(text: str) -> str:
         raise argparse.ArgumentTypeError(str(e)) from None
 
 
+def _confirm_count(text: str) -> int:
+    if not (text.isascii() and text.isdigit() and 1 <= int(text[:9]) <= 100):
+        raise argparse.ArgumentTypeError(f"N must be a whole number from 1 to 100, not {text!r}")
+    return int(text)
+
+
+def _remind_seconds(text: str) -> int:
+    m = re.fullmatch(r"([0-9]{1,6})([mhd])", text)
+    seconds = int(m.group(1)) * {"m": 60, "h": 3600, "d": 86400}[m.group(2)] if m else 0
+    if not 60 <= seconds <= 365 * 86400:
+        raise argparse.ArgumentTypeError(f"TIME must be like 30m, 4h or 1d, not {text!r}")
+    return seconds
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(
         prog="cp-vpn",
         usage="%(prog)s [options] [HOST]\n"
+              "       %(prog)s --all-gateways [options]\n"
               "       %(prog)s diagnose PEER [--host HOST] [--debug [SECONDS]] [options]\n"
               "       %(prog)s diagnose --all [--host HOST] [--debug [SECONDS]] [options]\n"
               "       %(prog)s tui [HOST ...] [--save] [options]",
@@ -134,6 +177,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                     "The options below are for the status command.",
         epilog="Exit status: 0 = every configured peer is up, 1 = at least one is not,\n"
                "2 = error. With --peer or --ignore, only the peers shown count.\n"
+               "With --all-gateways, a gateway without data is an error.\n"
                f"\n{COPYRIGHT}",
     )
     ap.add_argument("host_argument", nargs="?", metavar="HOST", help=HOST_HELP)
@@ -144,9 +188,19 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                     help="only this peer, by name or IP address; may repeat")
     ap.add_argument("--ignore", action="append", default=[], metavar="PEER",
                     help="leave this peer out, by name or IP address; may repeat")
+    ap.add_argument("--all-gateways", action="store_true",
+                    help="every gateway in the gateways file, in one table; needs SSH keys, as it cannot "
+                         "ask for passwords. The options -u, -p and -i are for what the file leaves out")
     ap.add_argument("--state", metavar="FILE",
                     help="remember the status of the peers in FILE and print only what has changed since "
                          "the last run, or nothing; for cron. The first run says what it saved")
+    ap.add_argument("--confirm", type=_confirm_count, metavar="N",
+                    help="with --state: report a change only when N checks in a row have seen it")
+    ap.add_argument("--remind", type=_remind_seconds, metavar="TIME",
+                    help="with --state: report a peer that stays not up again every TIME: 30m, 4h, 1d")
+    ap.add_argument("--why", action="store_true",
+                    help="with --state: when a peer is no longer up, diagnose it and add the likely cause; "
+                         "read-only, takes up to about two minutes more")
     ap.add_argument("--cplog", type=_cplog_address, metavar="ADDRESS",
                     help="with --state: also write each change to the Check Point logs, for SmartLog; the "
                          "gateway needs the send_cplog command. ADDRESS is the management server, if "
@@ -170,11 +224,23 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         ap.error(f"{both[0]!r} is in both --peer and --ignore")
     if args.cplog is not None and not args.state:
         ap.error("--cplog needs --state FILE: only changes are logged")
+    for opt, given in (("--confirm", args.confirm), ("--remind", args.remind), ("--why", args.why)):
+        if given and not args.state:
+            ap.error(f"{opt} needs --state FILE")
+    if args.all_gateways:
+        for opt, given in ((f"a gateway ({args.host})", args.host), ("--from-file", args.from_file),
+                           ("--save-raw", args.save_raw)):
+            if given:
+                ap.error(f"--all-gateways cannot be used with {opt}")
     for opt, given in (("--watch", args.watch), ("--from-file", args.from_file), ("--brief", args.brief)):
         if args.state and given:
             ap.error(f"--state cannot be used with {opt}")
     _check_anonymize(ap, args)
-    _require_target(ap, args, "as the first argument")
+    if args.all_gateways:
+        _require_targets(ap, args)
+    else:
+        _require_target(ap, args, "as the first argument")
+        args.section, args.each = "", [args]
     return args
 
 
@@ -223,12 +289,16 @@ def _unknown_peer(want: str, snap: Snapshot) -> str:
             f"{', '.join(map(label, snap.peers)) or 'none'}")
 
 
-def _select(args: argparse.Namespace, snap: Snapshot) -> Snapshot:
-    """The snapshot with the peers wanted. UnknownPeer if --peer fits none."""
+def _check_overlap(args: argparse.Namespace, snap: Snapshot) -> None:
     for p in snap.peers:
         if any(is_named(w, p.ip, p.name) for w in args.peer) and any(
                 is_named(w, p.ip, p.name) for w in args.ignore):
             raise UnknownPeer(f"{label(p)} is in both --peer and --ignore")
+
+
+def _select(args: argparse.Namespace, snap: Snapshot) -> Snapshot:
+    """The snapshot with the peers wanted. UnknownPeer if --peer fits none."""
+    _check_overlap(args, snap)
     shown, unknown = select(snap, args.peer, args.ignore)
     for want in unknown:
         if want in args.peer:
@@ -249,6 +319,78 @@ def snapshot_once(args: argparse.Namespace) -> Snapshot:
 def _status_code(args: argparse.Namespace, snap: Snapshot) -> int:
     # A peer asked for by name counts even if it is not in the policy.
     return 0 if all(p.status == UP for p in snap.peers if p.configured or args.peer) else 1
+
+
+GATEWAYS_AT_ONCE = 8
+WHY_SECONDS = 100  # for the diagnosis of --why, on top of connecting; an alert must not wait for long
+
+
+def _at_once(work, items: list) -> list:
+    """work(item) for each, several at a time. The results are in the order of the items."""
+    if len(items) == 1:
+        return [work(items[0])]
+    with ThreadPoolExecutor(GATEWAYS_AT_ONCE) as pool:
+        futures = [pool.submit(work, x) for x in items]
+        try:
+            return [f.result() for f in futures]
+        except BaseException:
+            for f in futures:
+                f.cancel()
+            raise
+
+
+@dataclass
+class _Look:
+    """What one check of a gateway found: snap, or else the error."""
+    args: argparse.Namespace
+    started: float
+    snap: Snapshot | None = None
+    error: str = ""
+    why: dict[str, str] = field(default_factory=dict)  # by peer address
+
+
+def _look(args: argparse.Namespace) -> _Look:
+    look = _Look(args, time.time())
+    try:
+        raw = fetch_once(args)
+        look.error = missing_data(raw)
+        if not look.error:
+            look.snap = _snapshot(args, raw)
+    except CollectError as e:
+        look.error = str(e)
+    except ValueError as e:  # output that does not parse
+        look.error = f"it returned output that cannot be read: {e}"
+    except Exception as e:  # whatever it is, the other gateways must not suffer
+        look.snap, look.error = None, f"{type(e).__name__}: {e}"
+    return look
+
+
+def _nowhere(wants: list[str], looks: list[_Look]) -> list[str]:
+    """The names and addresses that are of no peer of these gateways."""
+    return [w for w in wants if not any(is_named(w, p.ip, p.name) for x in looks if x.snap for p in x.snap.peers)]
+
+
+def _all_status(args: argparse.Namespace, show) -> int:
+    """--all-gateways without --state."""
+    looks = _at_once(_look, args.each)
+    complete = all(x.snap for x in looks)
+    found = []
+    for x in looks:
+        if x.snap:
+            _check_overlap(args, x.snap)
+        snap = select(x.snap, args.peer, args.ignore)[0] if x.snap else None
+        found.append((x.args.section, x.args.host, snap, x.error))
+    unknown = _nowhere(args.peer, looks)
+    if unknown and complete:
+        raise UnknownPeer(f"{unknown[0]!r} is not a peer of any of these gateways")
+    show(found)
+    if complete and not getattr(args, "told", False):
+        for want in _nowhere(args.ignore, looks):
+            _say(f"note: --ignore {want}: no such peer on any of these gateways")
+        args.told = True
+    if not complete:
+        return 2
+    return max(_status_code(args, s) for _, _, s, _ in found)
 
 
 def _debug_seconds(text: str) -> int:
@@ -403,8 +545,14 @@ def _diagnose_all(args: argparse.Namespace, raw: str) -> int:
 
 def _diagnose(args: argparse.Namespace) -> int:
     raw = _diagnosis_capture(args)
-    if args.all:
-        return _diagnose_all(args, raw)
+    missing = missing_data(raw)
+    code = _diagnose_all(args, raw) if args.all else _diagnose_one(args, raw)
+    if missing:
+        _say(missing.replace("it", "the gateway", 1) + "; the status is not complete")
+    return 2 if missing else code
+
+
+def _diagnose_one(args: argparse.Namespace, raw: str) -> int:
     d = _diagnose_peer(args, raw)
     if args.message:
         from .message import remote_message
@@ -621,76 +769,138 @@ def tui_main(argv: list[str]) -> int:
     return 0
 
 
+def _wanted(args: argparse.Namespace):
+    return lambda ip, name: ((not args.peer or any(is_named(w, ip, name) for w in args.peer))
+                             and not any(is_named(w, ip, name) for w in args.ignore))
+
+
+def _named(args: argparse.Namespace):
+    return lambda p: any(is_named(w, p.ip, p.name) for w in args.peer)
+
+
+def _changes(known: dict, x: _Look) -> list[dict]:
+    """The changes that this look found. They are put into `known`."""
+    from . import state
+    args, k = x.args, state.key(x.args.host or "", x.args.port)
+    confirm = args.confirm or 1
+    if state.outdated(known, k, x.started):
+        return []
+    if x.snap is None:
+        return state.failure(known, k, x.started, x.error, confirm)
+    changes = state.compare(known, k, x.started, x.snap, _wanted(args), _named(args), confirm, args.remind or 0)
+    for c in changes:
+        if _went_down(c) and c["ip"] in x.why:
+            c["why"] = x.why[c["ip"]]
+    return changes
+
+
+def _went_down(c: dict) -> bool:
+    return c["type"] in ("status", "added") and c["to"] != UP
+
+
+def _look_and_diagnose(args: argparse.Namespace, f) -> _Look:
+    """With --why, diagnose the peers that will be reported as not up. This is done
+    before the state file is locked, so that no other run has to wait for it."""
+    x = _look(args)
+    if not args.why or not x.snap:
+        return x
+    known = f.load()
+    down = [c["ip"] for c in _changes(known, x) if _went_down(c)]
+    if not down:
+        return x
+    from . import state
+    from .diagnose import Capture, in_short
+    try:
+        c = Capture(fetch_diag(_target(args), "", limit=WHY_SECONDS))
+    except Exception as e:  # whatever it is, the alert must go out
+        x.why = dict.fromkeys(down, f"The cause is not known, as the diagnosis failed: {e}")
+        return x
+    peers = known[state.key(args.host or "", args.port)]["peers"]
+    for ip in down:
+        try:
+            x.why[ip] = in_short(c.diagnose(ip, peers[ip].get("up")))
+        except Exception as e:
+            x.why[ip] = "The cause is not known, as " + (
+                "the gateway did not list this peer any more when cp-vpn looked for it"
+                if ip not in {p.ip for p in c.snap.peers} else f"the diagnosis failed: {e}")
+    return x
+
+
+def _print_changes(args: argparse.Namespace, told: list[tuple]) -> None:
+    """told: (section, host, name, changes) of each gateway that has changes."""
+    from . import state
+    if not told:
+        return
+    if args.json:
+        print(render.all_changes_json(told) if args.all_gateways else render.changes_json(*told[0][1:]), flush=True)
+        return
+    text = "\n\n".join(state.text(host, name or section, changes) for section, host, name, changes in told)
+    print("\n".join(map(render.clean_line, text.splitlines())), flush=True)
+
+
 def state_main(args: argparse.Namespace) -> int:
     """--state: print what has changed since the last run, then save the new state."""
     from . import cplog, state
     f = state.StateFile(args.state)
-    host = args.host or "this gateway"
-    k = state.key(args.host or "", args.port)
-
-    def wanted(ip: str, name: str) -> bool:
-        return ((not args.peer or any(is_named(w, ip, name) for w in args.peer))
-                and not any(is_named(w, ip, name) for w in args.ignore))
-
-    def named(p) -> bool:
-        return any(is_named(w, p.ip, p.name) for w in args.peer)
-
     try:
         f.load()  # find out now if it is no good, not after a minute of collecting
-        started = time.time()
-        snap, error = None, ""
-        try:
-            raw = fetch_once(args)
-            error = missing_data(raw)
-            if not error:
-                snap = _snapshot(args, raw)
-        except CollectError as e:
-            error = str(e)
-        except ValueError as e:  # output that does not parse
-            error = f"it returned output that cannot be read: {e}"
-
+        looks = _at_once(lambda one: _look_and_diagnose(one, f), args.each)
+        told, to_send, log_error = [], [], ""
+        absent = _nowhere(args.peer + args.ignore, looks) if any(x.snap for x in looks) else []
         with f.locked() as known:
-            absent = [w for w in args.peer + args.ignore if snap and not any(
-                is_named(w, p.ip, p.name) for p in snap.peers)]
+            keys = [state.key(x.args.host or "", x.args.port) for x in looks]
             # One that was there before is told as removed.
-            unknown = [w for w in absent if not state.known(known, k, w)]
-            if state.outdated(known, k, started):
-                changes = []
-            elif snap is None:
-                changes = state.failure(known, k, started, error)
-            else:
-                changes = state.compare(known, k, started, snap, wanted, named)
-            name = known[k]["name"]
-            if changes and args.json:
-                print(render.changes_json(host, name, changes), flush=True)
-            elif changes:
-                print("\n".join(map(render.clean_line, state.text(host, name, changes).splitlines())), flush=True)
-            claimed = None
-            if args.cplog is not None and snap:  # without data there is no way to log either
-                cplog.queue(known[k], cplog.logs(changes, snap, args.host or ""))
-                claimed = cplog.claim(known[k], time.time())
-            log_error = known[k].get("cplog", {}).get("error", "") if args.cplog is not None else ""
+            unknown = [w for w in absent if not any(state.known(known, k, w) for k in keys)]
+            for x, k in zip(looks, keys):
+                changes = _changes(known, x)
+                if changes:
+                    told.append((x.args.section, x.args.host or "this gateway", known[k]["name"], changes))
+                if args.cplog is None:
+                    continue
+                if x.snap:  # without data there is no way to log either
+                    cplog.queue(known[k], cplog.logs(changes, x.snap, x.args.host or ""))
+                    claimed = cplog.claim(known[k], time.time())
+                    if claimed:
+                        to_send.append((x, k, claimed))
+                        continue
+                log_error = log_error or _counts(args, known[k].get("cplog", {}).get("error", ""))
+            _print_changes(args, told)
             # Saved after it is told: rather twice than never.
-        if claimed:
-            log_error = _send_logs(args, f, k, claimed, snap)
+        if to_send:
+            sent = _at_once(lambda s: _send_logs(s[0].args, f, s[1], s[2], s[0].snap), to_send)
+            for message in (m for _, messages in sent for m in messages):  # in the order of the gateways
+                _say(message)
+            log_error = max(_counts(args, error, messages) for error, messages in sent) or log_error
     except (state.StateError, OSError) as e:
         _say(str(e))
         return 2
     except KeyboardInterrupt:
         return 2
-    for want in unknown:
+    complete = all(x.snap for x in looks)
+    for want in unknown if complete else []:
         if want in args.peer:
-            _say(_unknown_peer(want, snap))
-        elif any(c["type"] == "first_run" for c in changes):  # not by mail every five minutes
-            _say(f"note: --ignore {want}: no such peer on this gateway")
-    if snap is None or log_error or any(w in args.peer for w in absent):
+            _say(_unknown_peer(want, looks[0].snap) if len(looks) == 1
+                 else f"{want!r} is not a peer of any of these gateways")
+        elif any(c["type"] == "first_run" for t in told for c in t[3]):  # not by mail every five minutes
+            _say(f"note: --ignore {want}: no such peer on "
+                 + ("any of these gateways" if args.all_gateways else "this gateway"))
+    if not complete or log_error or any(w in args.peer for w in absent):
         return 2
-    return 0 if all(p.status == UP for p in snap.peers
+    wanted, named = _wanted(args), _named(args)
+    return 0 if all(p.status == UP for x in looks for p in x.snap.peers
                     if (p.configured or named(p)) and wanted(p.ip, p.name)) else 1
 
 
-def _send_logs(args: argparse.Namespace, f, k: str, claimed: tuple, snap: Snapshot) -> str:
-    """Send the waiting logs. Returns why they could not be sent, or ""."""
+def _counts(args: argparse.Namespace, error: str, told: list[str] | None = None) -> str:
+    """The error of --cplog, if it is one for the exit status. Some of many gateways
+    may never be able to log: once that is told, it must not hide what else fails."""
+    from . import cplog
+    return "" if args.all_gateways and error == cplog.NO_TOOL and not told else error
+
+
+def _send_logs(args: argparse.Namespace, f, k: str, claimed: tuple,
+               snap: Snapshot) -> tuple[str, list[str]]:
+    """Send the waiting logs. Returns why they could not be sent, or "", and what to say."""
     from . import cplog
     claim, items = claimed
     result = None  # interrupted: the logs wait for the next run
@@ -699,9 +909,7 @@ def _send_logs(args: argparse.Namespace, f, k: str, claimed: tuple, snap: Snapsh
     finally:
         with f.locked() as known:
             told = cplog.settle(known[k], claim, result) if k in known else []
-    for message in told:
-        _say(message)
-    return result.error
+    return result.error, [f"{args.section}: {m}" if args.section else m for m in told]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -725,7 +933,13 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(render.text(snap, color=color, detail=not args.brief, width=render.output_width()))
 
+    def show_all(found):
+        print(render.all_json(found) if args.json
+              else render.all_text(found, color=color, width=render.output_width()))
+
     try:
+        if not args.watch and args.all_gateways:
+            return _all_status(args, show_all)
         if not args.watch:
             snap = snapshot_once(args)
             show(snap)
@@ -734,23 +948,32 @@ def main(argv: list[str] | None = None) -> int:
                 return 2  # 0 would mean that every peer is up
             return _status_code(args, snap)
         while True:
-            try:
-                snap = snapshot_once(args)
-                body = None
-            except CollectError as e:
-                snap, body = None, f"error: {e}"
-            if sys.stdout.isatty() and not args.json:
-                print("\033[H\033[2J", end="")
-            if snap:
-                show(snap)
+            def clear():
+                if sys.stdout.isatty() and not args.json:
+                    print("\033[H\033[2J", end="")
+
+            if args.all_gateways:
+                _all_status(args, lambda found: (clear(), show_all(found)))
             else:
-                print(body)
+                try:
+                    snap = snapshot_once(args)
+                    body = None
+                except CollectError as e:
+                    snap, body = None, f"error: {render.clean(str(e))}"
+                clear()
+                if snap:
+                    show(snap)
+                else:
+                    print(body)
             if not args.json:
                 print(f"\n(refreshing every {args.watch:g}s, Ctrl-C to quit)")
             sys.stdout.flush()
             time.sleep(args.watch)
     except (CollectError, UnknownPeer) as e:
-        print(f"cp-vpn: {e}", file=sys.stderr)
+        _say(str(e))
+        return 2
+    except (ValueError, OverflowError) as e:  # 1 would mean that a peer is not up
+        _say(f"the gateway returned output that cannot be read: {e}")
         return 2
     except KeyboardInterrupt:
         return 0

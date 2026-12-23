@@ -12,10 +12,10 @@ import sys
 import textwrap
 import unicodedata
 from dataclasses import asdict, replace
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
-from .model import DOWN, IKE_ONLY, PARTIAL, UP, Snapshot
+from .model import DOWN, IKE_ONLY, PARTIAL, UP, Snapshot, label
 
 if TYPE_CHECKING:
     from .diagnose import Diagnosis
@@ -120,7 +120,7 @@ def _flow(lead: str, parts: list[str], sep: str, width: int | None, indent: int)
 
 # Table columns that wrap when the table is too wide: NAME and COMMUNITY first,
 # then IKE. STATUS, PEER and the short columns never do.
-_SHRINK = ((1, 3), (4,))
+_SHRINK = ("NAME", "COMMUNITY"), ("IKE",)
 
 
 def _chunks(cell: str) -> list[str]:
@@ -137,7 +137,8 @@ def _table(rows: list[list[str]], header: list[str], width: int | None) -> list[
         return sum(widths) + 2 * (len(widths) - 1)
 
     if width is not None:
-        for group in _SHRINK:
+        for names in _SHRINK:
+            group = [header.index(n) for n in names]
             # A column wraps no narrower than its header or its longest word (up to 10).
             floor = {i: max(len(header[i]), min(10, max(len(w) for c in cols[i] for w in _chunks(c))))
                      for i in group}
@@ -173,15 +174,34 @@ def _peer_blocks(rows: list[list[str]], width: int | None) -> list[str]:
     return out
 
 
+_HEADER = ["STATUS", "NAME", "PEER", "COMMUNITY", "IKE", "TUNNELS", "SA EXPIRES"]
+
+
+def _rows(snap: Snapshot, color: bool) -> list[list[str]]:
+    rows = []
+    for p in snap.peers:
+        exp = [t.expires for t in p.tunnels if t.expires]
+        rows.append([
+            _c(p.status, _COLORS[p.status], color),
+            clean(p.name) or "-",
+            clean(p.ip),
+            clean(", ".join(p.communities)) or ("(not in policy)" if not p.configured else "-"),
+            clean(", ".join(sorted({s.version for s in p.ike_sas}))) or "-",
+            str(len(p.tunnels)),
+            _ago(min(exp) - snap.now) if exp else "-",
+        ])
+    return rows
+
+
 def text(snap: Snapshot, color: bool = True, detail: bool = True, width: int | None = None) -> str:
     """Status as text; width: the columns to fit it to, None for whole lines."""
     out: list[str] = []
     up = sum(1 for p in snap.peers if p.status == UP)
-    head = f"Gateway {snap.gateway or '?'}"
+    head = f"Gateway {clean(snap.gateway) or '?'}"
     if snap.source == "local":
         head += " (local)"
     if snap.version:
-        head += f" ({snap.version})"
+        head += f" ({clean(snap.version)})"
     out += _flow("", [_c(head, "1", color), f"{snap.now:%Y-%m-%d %H:%M:%S %Z}"], "   ", width, 2)
     domain = f"Local encryption domain: {', '.join(snap.local_domain)}" if snap.local_domain else ""
     hidden = f" ({snap.hidden} not shown)" if snap.hidden else ""
@@ -193,25 +213,14 @@ def text(snap: Snapshot, color: bool = True, detail: bool = True, width: int | N
     elif not snap.peers:
         out += _flow("", ["No site-to-site VPN peers are configured or active."], "", width, 0)
     else:
-        rows = []
-        for p in snap.peers:
-            exp = [t.expires for t in p.tunnels if t.expires]
-            rows.append([
-                _c(p.status, _COLORS[p.status], color),
-                p.name or "-",
-                p.ip,
-                ", ".join(p.communities) or ("(not in policy)" if not p.configured else "-"),
-                ", ".join(sorted({s.version for s in p.ike_sas})) or "-",
-                str(len(p.tunnels)),
-                _ago(min(exp) - snap.now) if exp else "-",
-            ])
-        table = _table(rows, ["STATUS", "NAME", "PEER", "COMMUNITY", "IKE", "TUNNELS", "SA EXPIRES"], width)
+        rows = _rows(snap, color)
+        table = _table(rows, _HEADER, width)
         out += table if table is not None else _peer_blocks(rows, width)
 
         if detail:
             for p in snap.peers:
                 out.append("")
-                out += _flow("", [_c(f"{p.name or p.ip} ({p.ip})", "1", color), p.status], "  ", width, 2)
+                out += _flow("", [_c(clean(f"{p.name or p.ip} ({p.ip})"), "1", color), p.status], "  ", width, 2)
                 out += peer_detail(snap, p, width)
 
     if detail:
@@ -219,6 +228,49 @@ def text(snap: Snapshot, color: bool = True, detail: bool = True, width: int | N
         if counters:
             out += ["", _c("Counters (cpstat vpn)", "1", color)] + counters
     return "\n".join(out)
+
+
+def all_text(found: list[tuple[str, str, Snapshot | None, str]], color: bool = True,
+             width: int | None = None) -> str:
+    """One table for several gateways, each (name, host, snapshot or None, error)."""
+    found = [(clean(name), clean(host), s, error) for name, host, s, error in found]
+    snaps = [(name, s) for name, _, s, _ in found if s]
+    peers = [p for _, s in snaps for p in s.peers]
+    hidden = sum(s.hidden for _, s in snaps)
+    failed = len(found) - len(snaps)
+    out = _flow("", [_c(f"Gateways: {len(found)}" + (f" ({failed} without data)" if failed else ""), "1", color),
+                     f"Peers up: {sum(p.status == UP for p in peers)}/{len(peers)}"
+                     + (f" ({hidden} not shown)" if hidden else ""),
+                     f"{datetime.now():%Y-%m-%d %H:%M:%S}"], "   ", width, 2)
+    rows = [[name] + r for name, s in snaps for r in _rows(s, color)]
+    if rows:
+        table = _table(rows, ["GATEWAY"] + _HEADER, width)
+        if table is not None:
+            out += [""] + table
+        else:
+            for name, s in snaps:
+                if s.peers:
+                    out += ["", _c(name, "1", color)] + _peer_blocks(_rows(s, color), width)
+    notes = []
+    for name, host, s, error in found:
+        if s is None:
+            notes += _flow(f"{name} ({host}): ", [_c("no data", "31", color) + f": {clean(error)}"], "", width, 2)
+        elif not s.peers:
+            notes += _flow(f"{name} ({host}): ", ["no peers left to show" if s.hidden else
+                                                 "no site-to-site VPN peers are configured or active"], "", width, 2)
+        for p, t in ((p, t) for p in (s.peers if s else []) for t in p.tunnels if t.note):
+            notes += _flow(f"{name}: ", clean(f"{label(p)}, tunnel {tunnel_name(t)}: {t.note}").split(), " ", width, 2)
+    return "\n".join(out + ([""] + notes if notes else []))
+
+
+def all_json(found: list[tuple[str, str, Snapshot | None, str]]) -> str:
+    return json.dumps({"gateways": [{"name": name, "host": host, "error": error,
+                                     "status": s.to_dict() if s else None}
+                                    for name, host, s, error in found]}, indent=2, default=str)
+
+
+def tunnel_name(t) -> str:
+    return f"{' '.join(t.local_ts) or '?'} <-> {' '.join(t.remote_ts) or '?'}"
 
 
 MAX_MISSING = 5  # subnet pairs without a tunnel to list
@@ -249,10 +301,12 @@ def peer_detail(snap: Snapshot, p, width: int | None, arrow: str = "<->") -> lis
         if spis:
             bits.append("SPI " + " ".join(spis))
         out += _flow("    ", bits, ", ", width, 6)
+        if t.note:
+            out += _flow("    note: ", t.note.split(), " ", width, 6)
     if p.status == DOWN:
         out += _flow("  ", ["no IKE or IPsec SAs (tunnel is negotiated on demand when traffic flows)"],
                      "", width, 2)
-    return out
+    return [clean_line(line) for line in out]
 
 
 def _counters(snap: Snapshot, color: bool, width: int | None) -> list[str]:
@@ -268,6 +322,7 @@ def _counters(snap: Snapshot, color: bool, width: int | None) -> list[str]:
             val = snap.counters.get(key)
             if val is None:
                 continue
+        val = clean(val)
         if label in ERROR_KEYS and val not in ("0", "-"):
             val = _c(val, "33", color)
         out += _flow(f"  {label + ':':<28}", [val], "", width, 4)
@@ -300,6 +355,11 @@ def clean_line(line: str) -> str:
 
 def changes_json(host: str, gateway: str, changes: list[dict]) -> str:
     return json.dumps({"host": host, "gateway": gateway, "changes": changes}, indent=2)
+
+
+def all_changes_json(found: list[tuple[str, str, str, list[dict]]]) -> str:
+    return json.dumps({"gateways": [{"name": name, "host": host, "gateway": gateway, "changes": changes}
+                                    for name, host, gateway, changes in found]}, indent=2)
 
 
 def diagnosis(d: Diagnosis, width: int | None = None) -> str:

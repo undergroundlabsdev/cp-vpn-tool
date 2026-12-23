@@ -42,6 +42,9 @@ def _status_sections(run: str = "") -> str:
 sec hostname;    hostname
 sec clock;       date '+%s %Y %z'
 sec version;     cat /etc/cp-release 2>/dev/null
+# Read before the tunnel list and again after it: an SA that is in neither was not
+# just added or deleted in between, but is really missing.
+sec inbound_spi_before; {run}fw tab -t inbound_SPI -u 2>&1 </dev/null
 sec tlist;       {run}vpn tu tlist 2>&1 </dev/null
 sec ike;         {run}vpn tu list ike 2>&1 </dev/null
 sec cpstat;      {run}cpstat vpn -f all 2>&1 </dev/null
@@ -86,6 +89,8 @@ IKED_FAILURE_PATTERN = "|".join([
 ]).replace("_", "[ _-]")
 MAX_TRACE_BYTES = 2_000_000  # per trace file, and for all log lines together
 MAX_LOG_LINES = 2000
+MAX_PEER_RECORDS = 200  # of the Check Point log, for each peer; a peer that keeps failing makes about 140
+MAX_LOG_RECORDS = 4000   # and for all of them
 
 DEFAULT_DEBUG_SECONDS = 30
 MAX_DEBUG_SECONDS = 300
@@ -131,6 +136,59 @@ cpvpn_trace() {
     tail -c "$cpvpn_max_bytes" -- "$f"
     echo  # the file may not end in a newline
   done | cpvpn_mask | cpvpn_clean
+}
+
+# What the gateway's own Check Point log says about IKE in the last 70 minutes, as
+# "date time action src: ...". It is there without debug, unless the gateway logs to
+# another server only; the number of all records tells. The oldest come first, so
+# without the end there is nothing to go by. Then come the reasons why this may not
+# be all: "dropped: PEER" (too many records), "switched" (an older file is gone).
+cpvpn_fwlog() {
+  local since f old
+  since=$(LC_ALL=C date -d '70 minutes ago' '+%b %d, %Y %H:%M:%S' 2>/dev/null) || return 0
+  # The log may have been switched to a new file since then, as it is at midnight.
+  old=$(find "$FWDIR/log/" -maxdepth 1 -name '[0-9]*_[0-9]*.log' -mmin -71 2>/dev/null | sort)
+  for f in $old ""; do
+    cpvpn_run fw log -n -p -l -s "$since" $f 2>/dev/null || echo "cpvpn: failed"
+  done | LC_ALL=C cpvpn_old="$old" awk -v max="$cpvpn_peer_records" -v most="$cpvpn_log_records" '
+    # Only failures are missed: without older successes, nothing looks better than it is.
+    function drop(i) {
+      if (!(i in line)) return
+      if (action[i] != "keyinst") lost[peer[i]] = 1
+      delete line[i]
+      left--
+    }
+    /^cpvpn: timed out/ { late = 1 }
+    /^cpvpn: failed/ { failed = 1 }
+    $1 !~ /^[0-9]+[A-Z][a-z][a-z][0-9][0-9][0-9][0-9]$/ { next }
+    { count++ }
+    match($0, /Log file has been switched to: [^; ]+/) {
+      name = substr($0, RSTART + 31, RLENGTH - 31)
+      sub(/.*\//, "", name)
+      if (!index(ENVIRON["cpvpn_old"] "\n", "/" name "\n")) switched = 1
+    }
+    /; scheme:: IKE/ && match($0, / src: /) {
+      text = substr($0, RSTART)
+      a = ""
+      for (i = 3; i < 10 && a == ""; i++) if ($i ~ /^[a-z]+$/) a = $i
+      if (a == "encrypt" || a == "decrypt" || a == "accept") next  # traffic
+      sub(/; (user|reject_category|fw_subproduct): .*/, "", text)
+      p = match(text, /peer gateway: [0-9.]+/) ? substr(text, RSTART + 14, RLENGTH - 14) : "?"
+      line[++n] = $1 " " $2 (a == "" ? "" : " " a) text
+      left++
+      action[n] = a; peer[n] = p
+      at[p, ++seen[p]] = n
+      if (seen[p] > max) drop(at[p, seen[p] - max])
+    }
+    END {
+      if (late) { print "timed out"; exit }
+      if (failed) { print "failed"; exit }
+      for (i = 1; i <= n && left > most; i++) drop(i)
+      for (i = 1; i <= n; i++) if (i in line) print line[i]
+      for (p in lost) print "dropped: " p
+      if (switched) print "switched"
+      print "records: " count + 0
+    }' | cpvpn_mask | cpvpn_clean
 }
 
 # $1 prints the part of a log file to search.
@@ -483,6 +541,8 @@ def _diag_parts(command_seconds: int) -> list[str]:
         f"cpvpn_max_bytes={MAX_TRACE_BYTES:d}",
         f"cpvpn_max_lines={MAX_LOG_LINES:d}",
         f"cpvpn_command_seconds={command_seconds:d}",
+        f"cpvpn_peer_records={MAX_PEER_RECORDS:d}",
+        f"cpvpn_log_records={MAX_LOG_RECORDS:d}",
         f"cpvpn_sample_seconds={SAMPLE_SECONDS:d}",
         "cpvpn_log_part=cat",  # debug mode narrows this to new lines
         f"cpvpn_filter={shlex.quote(_LOG_FILTER)}",
@@ -501,6 +561,7 @@ def _diag_main(wait: str) -> list[str]:
           "sec ikev2trace;  cpvpn_trace ikev2trace\n"
           "sec ikev1trace;  cpvpn_trace ikev1trace\n"
           "sec ikedlog;     cpvpn_failures \"$cpvpn_log_part\"\n"
+          "sec fwlog;       cpvpn_fwlog\n"
           "sec end\n"
           "}",
         # Do not redirect or close fd 3 for a function or for a command in one:
@@ -1022,8 +1083,8 @@ def local_addresses(run=subprocess.run) -> list[str]:
 
 
 def fetch_diag(t: Target, peer: str, debug_seconds: int = 0,
-               on_debug: Callable[[], None] | None = None) -> str:
-    """Collect the status sections plus ikev2trace, ikev1trace and ikedlog, and
+               on_debug: Callable[[], None] | None = None, limit: int | None = None) -> str:
+    """Collect the status sections plus ikev2trace, ikev1trace, ikedlog and fwlog, and
     an earlier sample of tlist (tlist_before, clock_before) to compare with.
 
     With ``debug_seconds``, the IKE trace and the VPN daemon debug are switched
@@ -1032,11 +1093,11 @@ def fetch_diag(t: Target, peer: str, debug_seconds: int = 0,
     ``on_debug`` is called, from another thread, when the wait for traffic starts.
 
     ``peer`` is not sent to the gateway: the logs cover all peers, and picking
-    one out is up to the caller.
+    one out is up to the caller. ``limit`` is in place of DIAG_TIMEOUT.
     """
     _check_debug_seconds(debug_seconds)
     out, err, status = _run_diag(t, diag_script(debug_seconds),
-                                 t.timeout + DIAG_TIMEOUT + debug_seconds, on_debug)
+                                 t.timeout + (limit or DIAG_TIMEOUT) + debug_seconds, on_debug)
     return _complete(t, out, err, status)
 
 

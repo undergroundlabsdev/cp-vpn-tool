@@ -22,7 +22,7 @@ from typing import List, Tuple
 
 from . import parse
 from .collect import MTU_FULL, own_addresses, split_sections
-from .model import UP, Peer, Snapshot, build
+from .model import UNKNOWN, UP, Peer, Snapshot, build, missing_data
 from .trace import Exchange, Message, Node, Payload, parse_trace
 
 INIT, AUTH, CHILD = "IKE_SA_INIT", "IKE_AUTH", "CHILD_SA"
@@ -58,6 +58,11 @@ class Facts:
     asked: bool = False  # our_subnets was asked for; else it is from the policy
     versions: list[str] = field(default_factory=list)  # the peer's, ours
     one_way: bool = False
+    idle: bool = False  # not up, and nothing hints at a failure
+    log: str = ""        # its own log: "read", "other" (has nothing about IKE), or "" (there is none)
+    gaps: list[str] = field(default_factory=list)  # why the evidence may not be complete
+    unknown: str = ""    # a failure that was logged in words not known here
+    earlier: str = ""    # a failure that may have nothing to do with now
 
 
 @dataclass
@@ -141,16 +146,20 @@ class Capture:
         self.log = self.sec.get("ikedlog", "")
         exchanges = [e for name in ("ikev2trace", "ikev1trace")
                      for e in parse_trace(self.sec.get(name, ""))]
-        self.exchanges = exchanges + _untraced(exchanges, _logged(self.log, self.snap.now))
+        exchanges += _untraced(exchanges, _logged(self.log, self.snap.now))
+        self.unknown: list[_Unknown] = []
+        self.exchanges = exchanges + _unseen(exchanges, _reported(self.sec.get("fwlog", ""), self.unknown))
+        self.missing = missing_data(raw).replace("it", "the gateway", 1)
         names = _logged_names(self.log)
         names.update((e.peer_ip, e.peer_name) for e in self.exchanges if e.peer_ip and e.peer_name)
         for p in self.snap.peers:  # the gateway does not name a peer that has no SAs; these may
             p.name = p.name or names.get(p.ip, "")
 
-    def diagnose(self, peer: str) -> Diagnosis:
-        """Diagnose one peer, given by name or IP. LookupError if it is unknown."""
+    def diagnose(self, peer: str, up: float | None = None) -> Diagnosis:
+        """Diagnose one peer, given by name or IP. LookupError if it is unknown.
+        up: when it was last seen up, by the gateway's clock; older failures did not end that."""
         p = _find_peer(self.snap, peer)
-        d = _diagnose(self, p)
+        d = _diagnose(self, p, datetime.fromtimestamp(up, self.snap.now.tzinfo).replace(tzinfo=None) if up else None)
         d.facts.gateway, d.facts.address = self.snap.gateway, self.snap.address
         d.facts.peer_ip = p.ip
         d.facts.time = (d.facts.time or self.snap.now).replace(tzinfo=self.snap.now.tzinfo)
@@ -167,10 +176,26 @@ def diagnose(raw: str, peer: str) -> Diagnosis:
     return Capture(raw).diagnose(peer)
 
 
-def _diagnose(c: Capture, p: Peer) -> Diagnosis:
+def _diagnose(c: Capture, p: Peer, up: datetime | None = None) -> Diagnosis:
+    d = Diagnosis(peer=f"{p.name} ({p.ip})" if p.name else p.ip, status=p.status)
+    d.facts.log, d.facts.gaps = _log_state(c.sec.get("fwlog", ""), p.ip)
+    if c.missing:
+        d.facts.gaps.insert(0, c.missing)
+        d.status = p.status if p.status == UP else UNKNOWN
+    gaps = [f"{gap}, so a failure in it would not be seen" if "log" in gap else gap for gap in d.facts.gaps]
+    d = _find_cause(d, c, p, up)
+    d.evidence += [f"{_cidrs(_tunnel_pair(t))}: {t.note}" for t in p.tunnels if t.note][:MAX_LISTED]
+    d.evidence += gaps
+    if d.facts.idle and "fwlog" in c.sec and not gaps:
+        d.evidence += {"": ["this gateway has no log records of its own to check"],
+                       "other": ["the gateway's own log has nothing about IKE; it may go to another server"]
+                       }.get(d.facts.log, [])
+    return d
+
+
+def _find_cause(d: Diagnosis, c: Capture, p: Peer, up: datetime | None = None) -> Diagnosis:
     sec, snap, log, exchanges = c.sec, c.snap, c.log, c.exchanges
     now = snap.now.replace(tzinfo=None)
-    d = Diagnosis(peer=f"{p.name} ({p.ip})" if p.name else p.ip, status=p.status)
 
     seen = [e for e in exchanges if e.peer_ip == p.ip and e.time]
     # An exchange only gets into the trace when it ends, so one that is still
@@ -180,10 +205,20 @@ def _diagnose(c: Capture, p: Peer) -> Diagnosis:
              if s.unanswered(now) and not any(_sent_by(e, s) for e in seen)]
     seen.sort(key=_when)
     tries = [e for e in seen if _stage(e) not in ("", DPD)]
-    live = [t for t in p.tunnels if t.state.lower() == "connected"]
+    live = [t for t in p.tunnels if t.state.lower() == "connected" and not t.note]
     failures = _open_failures(seen, live)
-    old = [f for f in failures if now - _when(f) > RECENT]
+    unknown = [u for u in c.unknown if u.concerns(p.ip) and not any(
+        _worked(e) and u.time and _when(e) > u.time for e in seen)
+        and not any(u.time and _created(t) > u.time for t in live)]
+    for u in unknown[-MAX_LISTED:]:
+        d.evidence.append(f'the gateway logged at {u.text}')
+        d.facts.unknown = u.text
+    old = [f for f in failures if now - _when(f) > RECENT or up and _when(f) < up]
     failures = failures[len(old):]
+    # A success that does not say for which subnets may have put this right, or not.
+    vague = [f for f in failures if _failed_at(f) == CHILD and all(_pair(f)) and any(
+        _worked(e) and _when(e) > _when(f) and not all(_pair(e, agreed=True)) for e in seen)]
+    failures = [f for f in failures if f not in vague]
     settled = [f for f in failures if _settled(f, seen, live)]
     failures = [f for f in failures if f not in settled]
     newest = failures[-1] if failures else None
@@ -206,8 +241,21 @@ def _diagnose(c: Capture, p: Peer) -> Diagnosis:
                 d.evidence.append(f"and {len(also) - MAX_LISTED} more")
         return _working_tunnels(d, live, newest)
 
-    if old:
-        d.evidence.append(f"last recorded failure is old: {_when(old[-1]):%Y-%m-%d %H:%M:%S}")
+    if old or vague:
+        last_bad = max(old + vague, key=_when)
+        cause = _explain(Diagnosis("", ""), last_bad, tries, snap, p, series).cause
+        day = f"{_when(last_bad):%Y-%m-%d} " if _when(last_bad).date() != now.date() else ""
+        d.facts.earlier = (f"{day}{_when(last_bad):%H:%M:%S}"
+                           + (", before the tunnel was last seen up" if up and _when(last_bad) < up else "")
+                           + f": {cause[len('unclear: '):] if cause.startswith('unclear: ') else cause}"
+                           + ("; a later negotiation succeeded" if last_bad in vague else ""))
+        d.evidence.append(f"last recorded failure is old: {_when(last_bad):%Y-%m-%d %H:%M:%S}, {cause}"
+                          if last_bad in old else f"earlier, {d.facts.earlier}")
+    if p.status == UP and p.tunnels and all(t.note for t in p.tunnels):
+        d.cause = "the tunnel is listed as up, but it has no inbound SA, so nothing gets through from the peer"
+        d.fix = ("send traffic through the tunnel from either side, so that it is negotiated again; "
+                 "a reset does not remove what is left of it")
+        return d
     if p.status == UP:
         d.evidence += [f"but earlier, {s.last:%H:%M:%S}: {s.text(now)}" for s in series[-1:]
                        if s.unanswered(now) and failures]
@@ -218,13 +266,21 @@ def _diagnose(c: Capture, p: Peer) -> Diagnosis:
 
     last = tries[-1] if tries else None
     d.cause = "unclear: no recent failed negotiation was recorded"
+    if d.facts.unknown:
+        d.cause = "unclear: the negotiation failed for a reason not recognised"
+    elif d.facts.gaps:
+        d.cause = f"unclear: {d.facts.gaps[0]}"
+    d.facts.idle = True
     if series and series[-1].count >= RESENDS and not (last and _when(last) > series[-1].start + SLACK):
         s = series[-1]
         d.evidence.append(f"{s.text(now)}, then stopped, {s.last:%H:%M:%S}: a reply may have come")
-    if last and not old:
+        d.facts.idle = False
+    if last and (not old or _when(last) > _when(old[-1])):
         done = "last negotiation succeeded"
         if _stage(last) == INIT:
             done = "IKE_SA_INIT was answered, but no outcome of IKE_AUTH was recorded"
+            d.facts.idle = False
+            d.facts.gaps.append(f"the outcome of the last attempt, at {_when(last):%H:%M:%S}, is not in its logs")
         d.evidence.append(f"{done}, {_when(last):%Y-%m-%d %H:%M:%S}")
     elif not d.evidence:
         d.evidence.append("the IKE trace for this peer has no negotiation" if seen
@@ -234,6 +290,34 @@ def _diagnose(c: Capture, p: Peer) -> Diagnosis:
     d.fix = ("run again with --debug 90 and send traffic to the peer all that time: after a "
              "failure the gateway does not try again for about a minute")
     return d
+
+
+def in_short(d: Diagnosis) -> str:
+    """What --why adds to an alert: one sentence, without the full stop."""
+    if d.status == UP:
+        return "The tunnel was up again when cp-vpn looked for the cause"
+    if not d.facts.failed and d.facts.unknown:
+        return f"The cause is not known; the gateway logged at {d.facts.unknown}"
+    if not d.facts.failed and d.facts.gaps:
+        return f"The cause is not known, as {d.facts.gaps[0]}"
+    if not d.facts.failed and d.facts.earlier:
+        return f"No recent failure was found; the last one was at {d.facts.earlier}"
+    if d.facts.idle and d.facts.log == "read":
+        return "No failure was found, so the tunnel is probably just idle"
+    if d.facts.idle and d.facts.log == "other":
+        return "No failure was found, but the gateway's own log has nothing about IKE"
+    if d.facts.idle:
+        return "No failure was found, but this gateway has no log records of its own to check"
+    if not d.facts.failed:
+        return "No clear cause was found; cp-vpn diagnose shows what was seen"
+    if d.cause.startswith("unclear: "):
+        cause = d.cause[len("unclear: "):]
+        return cause[0].upper() + cause[1:]
+    # "Group 19 here" says enough when the cause has named the setting.
+    differs = ", ".join(f"{'' if what.lower() in d.cause.lower() else what + ' '}{ours} here, "
+                        f"{theirs} on the peer" for what, ours, theirs in d.facts.differs)
+    more = differs or d.facts.ours and f"offered here: {d.facts.ours}" or "; ".join(d.candidates[:2])
+    return f"Likely cause: {d.cause}" + (f" ({more})" if more else "")
 
 
 # ---------------------------------------------------------------- evidence
@@ -347,6 +431,11 @@ def _failed_at(e: Exchange) -> str:
         return refusal[0].stage
     worked = "success" in e.final_status.lower() and "semi" not in e.final_status.lower()
     return stage if unanswered or not worked else ""
+
+
+def _worked(e: Exchange) -> bool:
+    """Whether the exchange set up a tunnel, or an IKE SA with its first tunnel."""
+    return _stage(e) in (AUTH, CHILD) and not _failed_at(e)
 
 
 def _open_failures(seen: list[Exchange], live: list[parse.Tunnel]) -> list[Exchange]:
@@ -721,6 +810,131 @@ def _logged_request(lines: list[str]) -> list[Payload]:
             payloads.append(Payload("Payload", type=kind, children=[
                 Node("TrafficSelector", children=[Node("range", r)]) for r in re.findall(r"<([^>]*)>", text)]))
     return payloads
+
+
+# "23Dec2026 6:23:16 reject src: 192.0.2.1; dst: 192.0.2.2; ...": see cpvpn_fwlog in collect.py
+_REPORT_RE = re.compile(r"(\d+[A-Z][a-z]{2}\d{4}) (\d+:\d\d:\d\d)(?: ([a-z]+))? src: (\S+); dst: (\S+);(.*)")
+# In a record without an action, or that is no reject: words of a failure.
+_FAILURE_RE = re.compile(r"fail|error|reject|refus|invalid|expired|unacceptable|mismatch|no proposal|could not|timeout",
+                         re.I)
+_REPORT_KINDS = {"Initial": "Initial", "Auth": "Auth", "Child SA": "Create child SA", "Informational": "Informational"}
+
+
+def report_lines(text: str) -> list[str]:
+    """The text of a log record, line by line as the daemon log has it."""
+    lines = [x.strip() for x in re.split(r"\(\+\)(?:\^I)?|\n| (?=MyTSi:|Peer TSi:|MyMethods |MyAuthMethod:)", text)]
+    out = []
+    for x in filter(None, lines):
+        m = re.match(r"MyMethods Phase(\d): (.+)", x)  # R81.20: "AES-256 + HMAC-SHA2-256, .., Group 19 (..)"
+        if m:
+            parts = m.group(2).split(", ")
+            out += [f"My Proposal List: (Phase {m.group(1)})", "Proposal Methods:"]
+            out += [f"{tag}: {v}" for tag, v in zip(("ENC", "INTEG"), parts[0].split(" + "))]
+            out += [f"KE: {v}" for v in parts[1:] if v.startswith("Group")][:1]
+        else:
+            out.append(x)
+    return out
+
+
+@dataclass
+class _Unknown:
+    """A record about a failure that no rule is for."""
+    time: datetime | None
+    ips: set[str]
+    text: str  # when and what
+
+    def concerns(self, ip: str) -> bool:
+        return ip in self.ips
+
+
+def _log_state(text: str, ip: str) -> tuple[str, list[str]]:
+    """What there is of the gateway's own log (see Facts.log), and what is missing for this peer."""
+    lines = text.split("\n")
+    if lines[0] in ("timed out", "failed"):
+        return "", ["the gateway's log could not be read" + (" in time" if lines[0] == "timed out" else "")]
+    gaps = []
+    if "switched" in lines:
+        gaps.append("the gateway's log was switched to a new file, and the older one was not found")
+    if f"dropped: {ip}" in lines or "dropped: ?" in lines:
+        gaps.append("the gateway's log has more about this peer than cp-vpn reads")
+    if not re.search(r"^records: [1-9]", text, re.M):
+        return "", gaps
+    return "read" if any("; scheme:: IKE" in x for x in lines) else "other", gaps
+
+
+def _reported(text: str, unknown: list[_Unknown] | None = None) -> list[Exchange]:
+    """Exchanges that the Check Point log tells of, in the form the trace has: success,
+    no answer, and errors that a rule is for. Other failures are added to `unknown`."""
+    out = []
+
+    def other(t: datetime | None, ips: set[str], clock: str, action: str | None, rest: str) -> None:
+        said = re.search(r"IKE:: (.*?)(?:; CookieI: .*)?$", rest) or re.search(r"(encryption fail\w*:: [^;]+)", rest)
+        lines = report_lines(said.group(1)) if said else []
+        words = lines[0].rstrip(". ") if lines else ""
+        words = re.sub(r"^(Initial|Auth|Child SA|Informational) exchange: ", "", words)
+        if unknown is not None and (action in ("reject", "drop") or _FAILURE_RE.search(words)):
+            unknown.append(_Unknown(t, ips, f'{clock}: "{words[:120] or "a failure of an unknown kind"}"'))
+
+    for line in text.split("\n"):
+        m = _REPORT_RE.match(line)
+        if not m:
+            continue
+        day, clock, action, src, dst, rest = m.groups()
+        f = re.search(r"peer gateway: ([0-9.]+)", rest)
+        ips = {f.group(1)} if f else {src, dst}
+        try:
+            t = datetime.strptime(f"{day} {clock}", "%d%b%Y %H:%M:%S")
+        except ValueError:
+            other(None, ips, clock, action, rest)
+            continue
+        done = re.search(r"IKE:: Quick Mode completion", rest)  # IKEv1
+        if not f:
+            other(t, ips, clock, action, rest)
+            continue
+        peer = f.group(1)
+        v = re.search(r"encryption failure:: Ike version: (ikev[12]) not supported for peer", rest)
+        if v:
+            out.append(_version_error(t, peer, v.group(1), "ikev1" if v.group(1) == "ikev2" else "ikev2"))
+            continue
+        if done:
+            out.append(_logged_exchange(_Work(t, peers={peer}), "Create child SA",
+                                        "responder" if src == peer else "initiator", None, "", None, None))
+            continue
+        told = re.search(r"IKE:: (Initial|Auth|Child SA|Informational) exchange: (.*?)(?:; CookieI: (\w*).*)?$", rest)
+        if not told:
+            other(t, ips, clock, action, rest)
+            continue
+        kind, lines = _REPORT_KINDS[told.group(1)], report_lines(told.group(2))
+        note = _NOTE_RE.match(lines[0]) if lines else None
+        status, state = "failure", "received message"
+        if note and _key(note.group(2)) in {r.notify for r in _RULES}:
+            pass
+        elif lines and "timeout reached" in lines[0]:
+            status, state = "timeout", "waiting for arriving message"
+            if kind == "Informational":  # a keepalive or a Delete: the peer is silent either way
+                kind = "DPD"
+        elif lines and re.search(r"completed successfully|Created a child SA", lines[0], re.I):
+            status = ""
+        elif lines and lines[0].startswith("IKE SA installed"):
+            kind, status = "Initial", ""  # R81.20 says so before the peer has accepted the key
+        else:
+            other(t, ips, clock, action, rest)
+            continue
+        work = _Work(t, messages=[lines], peers={peer})
+        out.append(_logged_exchange(work, kind, "responder" if src == peer else "initiator", None,
+                                    told.group(3) or "", status or None, state))
+    return out
+
+
+def _unseen(known: list[Exchange], reported: list[Exchange]) -> list[Exchange]:
+    """Reported exchanges that neither the trace nor the daemon log has."""
+    def same(a: Exchange, b: Exchange) -> bool:
+        return (a.peer_ip == b.peer_ip and a.direction.lower() == b.direction.lower() and _stage(a) == _stage(b)
+                # A refused group is followed by another try in the same exchange.
+                and (bool(_failed_at(a)) == bool(_failed_at(b))
+                     or _stage(b) == INIT and "invalidkeyexchangepayload" in map(_key, _errors(_reply(b))))
+                and bool(a.time) and abs(_when(a) - _when(b)) <= (GIVE_UP if _unanswered(b) else SLACK))
+    return [r for r in reported if not any(same(k, r) for k in known)]
 
 
 def _from_log(e: Exchange) -> bool:

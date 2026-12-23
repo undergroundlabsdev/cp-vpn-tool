@@ -12,6 +12,7 @@ import ipaddress
 import re
 import secrets
 import shlex
+from collections import Counter
 from dataclasses import dataclass, field
 
 from .collect import _SETUP, CollectError, Target, checked_ipv4, fetch_raw, split_sections
@@ -22,6 +23,7 @@ CHANNEL = "cp-vpn"      # send_cplog cuts this at 31 bytes
 MAX_BYTES = 1000        # of the message and the action; send_cplog takes 1023
 NAME_BYTES = 100        # of each name from the gateway
 COMMUNITY_BYTES = 200   # of all communities of a peer together
+WHY_BYTES = 200         # of what --why found
 MAX_LOGS = 20           # for the changes of one run; more are put into one log
 MAX_WAITING = 100       # logs kept for later when they cannot be sent
 CALL_SECONDS = 10       # one send_cplog, which was measured to take one second
@@ -68,6 +70,9 @@ def _log(change: dict, end: str) -> dict:
     who, to = _who(change["ip"], change["name"]), change.get("to", "")
     if kind == "status":
         what = f"VPN tunnel to {who} is {to}{_MEANS.get(to, '')}, was {change['from']}."
+    elif kind == "reminder":
+        what = (f"VPN tunnel to {who} is still {to}{_MEANS.get(to, '')}, "
+                f"since {change['since'][:19].replace('T', ' ')} or earlier.")
     elif kind == "added":
         what = f"VPN peer {who} is new in the policy. Its tunnel is {to}{_MEANS.get(to, '')}."
     else:
@@ -75,6 +80,8 @@ def _log(change: dict, end: str) -> dict:
     community = cut(", ".join(change.get("communities") or []), COMMUNITY_BYTES)
     if community:
         what += f" Community: {community}."
+    if change.get("why"):
+        what += f" {cut(change['why'], WHY_BYTES)}."
     if kind == "removed":
         severity, action = "medium", "Check that this policy change was intended"
     elif to == UP:
@@ -87,29 +94,33 @@ def _log(change: dict, end: str) -> dict:
 
 def _summary(changes: list[dict], end: str) -> dict:
     """One log for the changes that get none of their own."""
-    kinds: dict[str, int] = {}
-    for c in changes:
-        kind = c.get("to") or c["type"]
-        kinds[kind] = kinds.get(kind, 0) + 1
-    what = (f"{len(changes)} more VPN changes at the same time: "
-            + ", ".join(f"{n} {'now ' if k in _SEVERITY else ''}{k}" for k, n in kinds.items()) + ". Peers: ")
+    def count(some: list[dict], word: str) -> str:
+        kinds = Counter(c.get("to") or c["type"] for c in some)
+        return ", ".join(f"{n} {word + ' ' if k in _SEVERITY else ''}{k}" for k, n in kinds.items())
+
+    reminders = [c for c in changes if c["type"] == "reminder"]
+    new = [c for c in changes if c["type"] != "reminder"]
+    what = [f"{len(new)} more VPN changes at the same time: {count(new, 'now')}."] if new else []
+    if reminders:
+        what.append(f"Reminders{'' if new else ' at the same time'}: {count(reminders, 'still')}.")
+    start = " ".join(what + ["Peers: "])
     ips = [cut(c["ip"], NAME_BYTES) for c in changes if c.get("ip")]
     shown = len(ips)
     while True:
         rest = f" and {len(ips) - shown} more" if shown < len(ips) else ""
-        message = what + ", ".join(ips[:shown]) + rest + "." + end
+        message = start + ", ".join(ips[:shown]) + rest + "." + end
         if len(message.encode()) <= MAX_BYTES or not shown:
             break
         shown -= 1
-    return {"severity": "high" if DOWN in kinds else "medium",
+    return {"severity": "high" if any(c.get("to") == DOWN for c in changes) else "medium",
             "action": "For all peers that are not up, run: cp-vpn diagnose --all", "message": message}
 
 
 def logs(changes: list[dict], snap: Snapshot, host: str) -> list[dict]:
-    """The logs for these changes, the worst first. The first run changes nothing."""
+    """The logs for these changes, the worst first, then the reminders. The first run changes nothing."""
     end = f" Gateway: {_gateway(snap, host)}. Seen at {snap.now:%Y-%m-%d %H:%M:%S %z}."
     changes = [c for c in changes if c["type"] not in ("first_run", "unreachable")]
-    changes.sort(key=lambda c: _ORDER[_log(c, "")["severity"]])
+    changes.sort(key=lambda c: (c["type"] == "reminder", _ORDER[_log(c, "")["severity"]]))
     rest = []
     if len(changes) > MAX_LOGS:
         changes, rest = changes[:MAX_LOGS - 1], changes[MAX_LOGS - 1:]
@@ -164,6 +175,9 @@ def claim(entry: dict, now: float) -> tuple[str, list[dict]] | None:
         return None
     d["claim"] = {"id": secrets.token_hex(8), "until": now + CLAIM_SECONDS}
     return d["claim"]["id"], [dict(x) for x in d["waiting"]]
+
+
+NO_TOOL = "this gateway has no send_cplog command, so nothing can be logged"
 
 
 @dataclass
@@ -261,11 +275,13 @@ def send(t: Target, items: list[dict], management: str, address: str) -> Result:
     except CollectError as e:
         # Logs that did go out before the connection broke are not sent again.
         raw, error = e.output, str(e)
+    except OSError as e:
+        raw, error = "", str(e)
     else:
         error = ""
     out = split_sections(raw).get("cplog", "") if raw else ""
     if re.search(r"^tool: missing$", out, re.M):
-        return Result(error="this gateway has no send_cplog command, so nothing can be logged")
+        return Result(error=NO_TOOL)
     if re.search(r"^management: unknown$", out, re.M):
         return Result(error="cannot tell the address of the management server; give it with --cplog=ADDRESS")
     done = {int(n): (rc, text.strip()) for n, rc, text in re.findall(r"^log (\d+): (\w+) ?(.*)$", out, re.M)}

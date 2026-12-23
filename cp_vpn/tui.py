@@ -266,6 +266,9 @@ def reset_effect(ipsec_only: bool, before: Peer | None, after: Peer | None) -> T
         else:
             parts.append("new IPsec SAs")
             changed = True
+    dead = [t for t in after.tunnels if t.note] if after else []
+    if dead:
+        return "warn", ", ".join(parts + [f"a dead tunnel is left: {dead[0].note}"])
     if not parts:
         return "info", "there were no SAs to delete"
     if not changed:

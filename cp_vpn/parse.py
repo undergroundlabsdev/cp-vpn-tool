@@ -26,6 +26,7 @@ class Tunnel:
     state: str = ""      # e.g. Connected
     created: datetime | None = None
     expires: datetime | None = None
+    note: str = ""       # what is wrong with it, although it is listed as connected
 
 
 @dataclass
@@ -200,6 +201,29 @@ def parse_inbound_spi(text: str) -> list[tuple[str, str]]:
     """`fw tab -t inbound_SPI -u`: <spi; ?, ?, local address, peer address; ttl>
     -> [(spi, peer address)]"""
     return [(m.group(1), hex_ip(m.group(2))) for m in _INBOUND_SPI_RE.finditer(text)]
+
+
+def missing_inbound(t: Tunnel, before: str | None, after: str | None, count: str) -> str:
+    """A note, if a connected tunnel has no inbound SA in the kernel table, read before
+    and after the tunnel list. "" also if that cannot be told: R81.20 and R82.20 do not
+    show the inbound SPI, a table that is not understood proves nothing, and an empty one
+    only if cpstat counts no inbound SAs either."""
+    shown = t.in_spi.rstrip(".").lower()
+    if t.state.lower() != "connected" or not shown:
+        return ""
+    known = []
+    for table in (before, after):
+        if table is None:
+            return ""
+        found = parse_inbound_spi(table)
+        if "cpvpn: timed out" in table or len(found) != len(re.findall(r"^<", table, re.M)):
+            return ""
+        known.append([spi for spi, _ in found])
+    if not all(known) and count != "0" or any(spi.startswith(shown) for spis in known for spi in spis):
+        return ""
+    return ("no inbound SA: the gateway lists this tunnel as connected, but cannot decrypt anything from the "
+            "peer. It is probably left over from a reset, and goes when the tunnel is negotiated again"
+            + (f" or expires at {t.expires:%H:%M:%S}" if t.expires else ""))
 
 
 def complete_spi(cut: str, peer_ip: str, inbound: list[tuple[str, str]]) -> str:

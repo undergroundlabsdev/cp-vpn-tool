@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 from pathlib import Path
 
 from .model import Snapshot
@@ -20,6 +21,9 @@ from .model import Snapshot
 def _default_path() -> Path:
     base = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
     return base / "cp-vpn" / "peer_names.json"
+
+
+_LOCK = threading.Lock()  # --all-gateways reads several gateways at a time
 
 
 class NameCache:
@@ -35,6 +39,10 @@ class NameCache:
 
     def apply(self, snap: Snapshot) -> None:
         """Fill in missing names from the cache and record any new ones."""
+        with _LOCK:
+            self._apply(snap)
+
+    def _apply(self, snap: Snapshot) -> None:
         data = self.load()
         gw = data.setdefault(snap.gateway or "?", {})
         changed = False

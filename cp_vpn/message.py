@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 
 from .diagnose import CHILD, Diagnosis
-from .model import UP
+from .model import UNKNOWN, UP
 
 _NOT_KNOWN = "not known to us: we saw no request from your gateway"
 _TURNED = [("this gateway's", "our gateway's"), ("this gateway", "our gateway"),
@@ -72,10 +72,14 @@ def remote_message(d: Diagnosis) -> str:
         return ""
     ours = f"{f.gateway} ({f.address})" if f.gateway and f.address else f.gateway or f.address or "?"
     state = ("The VPN tunnel between our gateways is up, but there is a problem with it." if d.status == UP
+             else "There may be a problem with the VPN tunnel between our gateways." if d.status == UNKNOWN
              else "The VPN tunnel between our gateways does not work.")
     problem = _turn(d.cause)
     if not f.failed and not f.one_way:
-        problem = "not known; our gateway recorded no failed negotiation in the last hour"
+        problem = "not known" + (
+            f"; our gateway logged at {f.unknown}" if f.unknown
+            else f"; the last failure that our gateway recorded was at {f.earlier}" if f.earlier
+            else "" if f.gaps else "; our gateway recorded no failed negotiation in the last hour")
     rows = [("Our gateway:", ours), ("Your gateway:", f.peer_ip),
             ("Time:", f"{f.time:%Y-%m-%d %H:%M:%S} ({f.time:%Z})"), ("Problem:", problem)]
     if f.notify and not f.versions:

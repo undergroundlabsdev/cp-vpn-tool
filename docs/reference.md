@@ -4,9 +4,12 @@ The details behind the [README](../README.md): what the tool runs on a gateway,
 what its debug mode does, every key of the live view, and the known limits.
 
 - [What the status command reads](#what-the-status-command-reads)
+- [A tunnel without an inbound SA](#a-tunnel-without-an-inbound-sa)
 - [Subnet pairs](#subnet-pairs)
 - [Choosing the gateway](#choosing-the-gateway)
+- [All gateways](#all-gateways)
 - [Changes since the last run](#changes-since-the-last-run)
+- [Better alerts](#better-alerts)
 - [Changes in SmartLog](#changes-in-smartlog)
 - [What diagnose reads](#what-diagnose-reads)
 - [Tunnel up, but no traffic](#tunnel-up-but-no-traffic)
@@ -30,6 +33,7 @@ One SSH session per refresh runs these read-only commands on the gateway:
 | **Configured** peers, their communities and encryption domains | `fw tab -t vpn_routing -u` |
 | Community id → name | `$FWDIR/state/local/FW1/local.intranet_community` |
 | Global counters and errors | `cpstat vpn -f all` |
+| Inbound SAs in the kernel, before and after the tunnel list | `fw tab -t inbound_SPI -u` |
 
 `vpn_routing` comes from the installed policy, so peers whose tunnel is down
 still appear, as `DOWN`.
@@ -37,6 +41,23 @@ still appear, as `DOWN`.
 The gateway only reports a peer's name while it has SAs. The tool caches
 names it has seen in `~/.cache/cp-vpn/peer_names.json`, so a down peer still
 shows its name.
+
+## A tunnel without an inbound SA
+
+A gateway can list a tunnel as connected although it has no inbound SA for it, so that it
+cannot decrypt anything from the peer. We saw this on R82 when `vpn tu del` ran in the moment
+in which the tunnel came up: the outbound SA stayed, and further resets did not remove it.
+It goes when the tunnel is negotiated again, which traffic from either side can cause, or when
+it expires, after an hour by default.
+
+The detail then has the line `note: no inbound SA: ...`. The note is also in `--json` (`note` of
+the tunnel), under the table of `--all-gateways`, in `diagnose`, and in the live view after a
+reset. It changes neither the status nor the exit status, and `--state` does not report it.
+
+The tool compares the SPI in the tunnel list with the kernel table, read before and after the
+list. An SA in either reading gives no note, so a rekey causes none. Only R82 shows the
+inbound SPI in its tunnel list: on R81.20 and R82.20, such a tunnel cannot be told from a
+working one.
 
 ## Subnet pairs
 
@@ -70,6 +91,26 @@ Each can be an address, a host name or the name of a section in the
 - The section gives the user, port and key file. `-u`, `-p` and `-i` win over it, and
   it wins over `CP_VPN_USER`.
 - `--gateways FILE` picks another file.
+
+## All gateways
+
+`--all-gateways` reads every gateway in the [gateways file](#live-view), up to eight at a
+time, and shows one table in the order of the file. The first column is the section name,
+which also works as the gateway in other commands: `cp-vpn gw-hq` shows the tunnels.
+
+- **Login:** always over SSH and without prompts, so each gateway needs a key that works
+  without a password. As in the live view, `-u`, `-p`, `-i` and `CP_VPN_USER` are for what a
+  section leaves out. `CP_VPN_HOST` is not used.
+- **A gateway without data** (no answer, or no complete VPN policy or tunnel list) is listed
+  under the table with the reason. Its peers are left out, not shown as `DOWN`.
+- **Exit status:** `2` if any gateway gave no data, else `1` if any peer is not up, else `0`.
+  With `--cplog`, a gateway without `send_cplog` counts only in the run that tells it.
+- **`--peer` and `--ignore`** apply to all gateways. A `--peer` that no gateway has is an error.
+- **`--json`** prints `{"gateways": [{"name", "host", "error", "status"}]}`. `status` is what
+  `--json` prints for one gateway, or `null` if there is an `error`.
+- Two sections with the same host and port count as one gateway, the first.
+- `--watch` works. A gateway as argument, `--from-file` and `--save-raw` cannot be combined
+  with it, as they are for one gateway. `--brief` changes nothing.
 
 ## Changes since the last run
 
@@ -108,6 +149,60 @@ error and is never overwritten; delete it to start again. The file is saved afte
 changes are printed, so an interrupted run may tell something twice, but does not
 lose it.
 
+## Better alerts
+
+These options work with `--state FILE` only, for one gateway or with `--all-gateways`.
+
+**`--all-gateways`** keeps all gateways in the one state file, under the same names as runs
+for a single gateway, so you can change from one to the other. The changes of all gateways are
+printed together. A gateway that does not answer is reported once, and once when it is back;
+what is known about its peers stays. The exit status is `2` on every run in between. Cron
+does not look at it. `--json` prints `{"gateways": [{"name", "host", "gateway", "changes"}]}`,
+with only the gateways that have changes, or nothing. Nothing is said about a gateway that
+you take out of the gateways file.
+
+**`--confirm N`** reports a change only when N checks in a row have seen it. With a job every
+5 minutes and `--confirm 2`, you hear of a tunnel 5 to 10 minutes after it goes down.
+
+- If the peer is back to its old status before that, nothing is reported and the count
+  starts again.
+- `DOWN`, `IKE-ONLY` and `PARTIAL` count together as not up, because a tunnel that keeps
+  failing can go from one to the other. The last one seen is reported.
+- It applies to every kind of change: also `UP`, new and removed peers, and a gateway that
+  does not answer or answers again. A check without data does not count for the peers, and
+  does not start their count again either.
+- The exit status is always that of the present check, also if the change still waits.
+
+**`--remind TIME`** reports a peer that stays not up again every `30m`, `4h` or `1d`:
+`still DOWN, since 2026-11-07 01:45:02 or earlier`. This includes peers that were not up at
+the first run. A change to another status starts the time again, and is the new `since`. There is
+no reminder while a change waits for `--confirm`, nor before a gateway is reported to answer again. The time is checked when
+the job runs, so a reminder comes with the first run after it.
+
+**`--why`** runs [`diagnose`](#what-diagnose-reads) when a peer that was up, or is new, is
+reported as not up, or goes from one such status to another. The result is one line under the
+change (`why` in `--json`), and a sentence in the log of `--cplog`:
+
+| It says | Meaning |
+|---|---|
+| `Likely cause: ...` | a failed negotiation was found |
+| `No failure was found, so the tunnel is probably just idle` | the gateway's log of the last 70 minutes was read in full, and it has no failure for this peer |
+| `No failure was found, but this gateway has no log records of its own to check`, or `... the gateway's own log has nothing about IKE` | the tunnel may be idle or may have failed: the gateway probably logs to another server. See `cp-vpn diagnose --debug` |
+| `No recent failure was found; the last one was at ...` | the failure is more than an hour old, or from before the tunnel was last seen up, or something worked after it. It may or may not be the cause |
+| `The cause is not known; the gateway logged at ...` | the log has a failure in words that the tool does not know; they are quoted |
+| `The cause is not known, as ...` | something is missing: the log could not be read in time, was switched, or has too many records, the tunnel list did not come, or the last attempt has no recorded outcome |
+| `No clear cause was found; ...` | something was seen, such as requests without a known outcome |
+| `The tunnel was up again when cp-vpn looked for the cause` | a short outage; `--confirm 2` keeps quiet about those |
+
+It only reads, and never uses `--debug` or `--mtu`. One diagnosis serves all peers of a
+gateway. It ends after about two minutes at most, and the alert waits for it. Reminders and
+first runs are not diagnosed. If it fails, the change is reported all the same.
+
+**The state file and version 1.2.0.** Files written by 1.2.0 work. While a change waits for
+`--confirm`, or `--remind` is in use, 1.2.0 refuses the file with `was written by a newer
+version of cp-vpn`. To go back to 1.2.0, first run once without these two options, or
+delete the file.
+
 ## Changes in SmartLog
 
 `--cplog`, together with `--state FILE`, writes each change to the Check Point logs with
@@ -121,17 +216,22 @@ gateway: `--state` alone, like the plain status, only reads.
 | to `UP` | Low | `VPN tunnel to 198.51.100.20 (branch01) is UP, was DOWN.` | none needed |
 | new peer | as its status | `VPN peer 198.51.100.20 (branch01) is new in the policy.` | as its status |
 | removed peer | Medium | `VPN peer 198.51.100.20 (branch01) is no longer in the policy.` | check that it was intended |
+| a reminder (`--remind`) | as its status | `VPN tunnel to 198.51.100.20 (branch01) is still DOWN, since ...` | as its status |
 | the gateway answers again | Medium | `cp-vpn can read the VPN status again, after no data since ...` | check the connection |
 
 - **Every log** also has the name and address of the gateway, and the time at which
   `cp-vpn` saw the change; the tunnel may have changed at any time since the run before.
   The peer's name and community are there if they are known. The channel is `cp-vpn`.
+  With `--why`, the likely cause follows.
+- **Several gateways:** with `--all-gateways`, each gateway writes its own logs, and an
+  address given with `--cplog=ADDRESS` is used for all of them.
 - **Address of the gateway:** its main address in the policy. If that is not known, the
   address you gave; a host name is not shown as an address.
 - **A gateway that does not answer** cannot be made to log that. The log comes when it
   answers again, and says since when there was no data. The first run logs nothing.
-- **Many changes at once:** at most 20 logs for a run, the worst first. The last one then
-  sums up the rest. Long names are shortened, so that the addresses and the status stay.
+- **Many changes at once:** at most 20 logs for a run: the changes, the worst first, then the
+  reminders. The last one then sums up the rest, and counts the two separately. Long names are
+  shortened, so that the addresses and the status stay.
 
 **The management server.** `send_cplog` requires its address. `cp-vpn` takes the primary
 management server in the installed policy, else the gateway itself if it is a management
@@ -145,7 +245,8 @@ success does not prove that the address is right.
 **Logs that cannot be sent** wait in the state file, at most 100 for a gateway, and the
 next run with `--cplog` tries again. The change itself is not printed again. The reason
 is told once on stderr, and again only if it changes; the exit status is `2` as long as
-it lasts. If older logs had to be dropped, that is told too. If the connection breaks at
+it lasts. Exception: with `--all-gateways`, a gateway that has no `send_cplog` command gives `2` only
+in the run that tells it, so that it does not hide other errors. If older logs had to be dropped, that is told too. If the connection breaks at
 the wrong moment, or a run is killed, a log may come twice, but it is not lost. Each
 `send_cplog` may take 10 seconds, and all of them about a minute. They are sent after
 the state file is unlocked, so other runs need not wait.
@@ -161,10 +262,22 @@ Without `--debug` and `--mtu`, `diagnose` is read-only. Besides the status data 
   `.ikev1trace`), the last 2 MB of each
 - up to 2000 lines about negotiations, failures first, from `iked*.elg` and
   `vpnd.elg` in the same directory
+- the IKE records of the last 70 minutes in the gateway's own Check Point log (`fw log`), at
+  most the newest 200 for each peer and 4000 in all, also from files that the log was
+  switched from in that time
 - the gateway's interface addresses (`ip addr`), for `--mtu`
 
-The traces only cover times when debug was on, so for a current failure you
-usually need `--debug`.
+The traces only cover times when debug was on. The Check Point log has failures without
+debug, but tells less: a refused proposal shows what this gateway offered, not what the
+peer wants, and not always which part was wrong. For that, use `--debug`.
+
+The Check Point log only helps if the gateway keeps one. A gateway that logs to another
+server only has no records of its own, and reading a very large log can take longer than the
+15 seconds allowed. The log is left out then, and the output says so. The same goes for
+records that were left out or are gone: `probably just idle` is said only if nothing is missing.
+
+If the tunnel list does not come, or not in full, the status is `UNKNOWN` and the exit
+status `2`.
 
 `diagnose --all` reads all this once, and shows cause and fix for every configured
 peer that is not `UP`. With `--debug` it records once for all of them.
@@ -245,7 +358,7 @@ the commands themselves fail.
 
 Saved captures can contain sensitive network details: addresses, peer names, IKE
 identities, encryption domains and traces of all peers. Values that look like keys
-or passwords are masked on the gateway, in the daemon log lines and in the traces.
+or passwords are masked on the gateway, in the log lines and in the traces.
 `--save-raw` creates the file readable only by you. Check it before sharing it, or use
 `--anonymize`.
 
@@ -297,7 +410,8 @@ gateways lost and back, and what you did.
 
 Any key but `y` cancels a reset. A gateway refreshes again right after a reset,
 and the event says what changed: the IKE SA or the IPsec SAs gone or replaced, or
-"reset had no visible effect". A deleted tunnel comes back when traffic needs it.
+"reset had no visible effect". If a
+[dead tunnel](#a-tunnel-without-an-inbound-sa) is left, it says that too. A deleted tunnel comes back when traffic needs it.
 Only these two `vpn tu` forms are used, with the peer's address taken from the
 gateway's own data.
 
@@ -327,7 +441,8 @@ and keeps everything already in the file, comments included; a host already
 there is not added again. Edit it as you like:
 
 ```ini
-# cp-vpn gateways: one section per gateway, used by "cp-vpn tui".
+# cp-vpn gateways: one section per gateway, used by "cp-vpn tui"
+# and "cp-vpn --all-gateways".
 # Give the section name in place of a host to use one: cp-vpn NAME
 # Edit freely. Keys: host (required), user, port, identity (SSH key file).
 # The section name is the tab label; the order here is the order of the tabs.
@@ -389,7 +504,7 @@ GitHub redirects the downloads to `release-assets.githubusercontent.com`, so a g
 needs access to both. Redirects are followed only to `github.com` and to the hosts that
 GitHub lists for release files: that one, `objects.githubusercontent.com`,
 `objects-origin.githubusercontent.com` and `github-releases.githubusercontent.com`.
-The request says `User-Agent: cp-vpn/1.2.0` and nothing else about you, but like every web
+The request says `User-Agent: cp-vpn/1.3.0` and nothing else about you, but like every web
 server, GitHub sees your IP address. A proxy in `https_proxy` is used.
 
 **What is checked,** before anything is replaced:
@@ -431,7 +546,7 @@ becomes visible at that moment, so everything it names must be there. It looks l
 ```
 {
   "format": 1,
-  "version": "1.2.0",
+  "version": "1.3.0",
   "sha256": "64 lower-case hex digits",
   "size": 340000,
   "min_python": "3.7"
@@ -448,11 +563,26 @@ higher one. Unknown fields are ignored.
 - Peer gateways, not individual tunnels, are matched against the policy:
   a peer with one tunnel up and a second subnet pair never negotiated shows
   as `UP`, with a [note](#subnet-pairs).
-- The diagnosis rules were checked against real failures on R82.20 only: wrong
+- The diagnosis rules were checked against real failures, all of them on R82.20: wrong
   key, IKE and ESP proposal, Diffie-Hellman group, PFS group, IKE version, subnet
   mismatch, unanswered negotiation (peer down, UDP 500 or 4500 blocked), ESP
-  blocked and a peer that died. Other Check Point versions may word things
-  differently.
+  blocked and a peer that died.
+- Tested on real gateways, by version:
+
+  | | R81.20 | R82 | R82.20 |
+  |---|---|---|---|
+  | status, `--all-gateways`, `--state`, live view | yes | yes | yes |
+  | failures with `--debug` | no | no | all of the above |
+  | failures without debug, from the Check Point log | Diffie-Hellman mismatch, wrong key | Diffie-Hellman mismatch, wrong key | read from the records of earlier faults |
+  | `--cplog` | no `send_cplog` there | no `send_cplog` there | yes |
+  | tunnel without an inbound SA | cannot be told | yes | cannot be told |
+
+  Other causes may be worded differently on R81.20 and R82. Not tested on any version: a gateway
+  that logs to another server only, a log that really takes too long to read, and clusters.
+- After a reset, a dead tunnel can stay listed as connected. Only
+  [R82 shows it](#a-tunnel-without-an-inbound-sa); on R81.20 and R82.20 the status is just `UP`.
+- Without debug, a Diffie-Hellman mismatch can show as `proposal rejected`: some gateways
+  refuse the whole proposal and do not say which part was wrong.
 - Never seen in a real capture, so the wording the tool looks for is a guess:
   certificate failures (untrusted CA, expired certificate, wrong ID), a failed
   rekey of the IKE SA itself, the `INVALID_MAJOR_VERSION` notify, an unanswered

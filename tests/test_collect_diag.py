@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # the daemon logs tell what happened. iked0 refuses ikeon. IGNORE="off:iked1"
 # makes one daemon ignore one command.
 VPN_STUB = """#!/bin/bash
-echo "$*" >> "$CALLS"
+trap 'echo "$*" >> "$CALLS"' EXIT  # when it is done: tests end, and delete its logs, after the last call
 [ "$1" = debug ] || { echo "stub vpn $*"; exit 0; }
 [ ! -f "$HOOK" ] || . "$HOOK"
 say() { echo "[$d 100 200]@gw[20 Dec  6:04:10][tunnel] VPN-1 daemon: $1" >> "$FWDIR/log/$d.elg"; }
@@ -174,9 +174,10 @@ class SectionTests(GatewayCase):
         (self.log / "iked0.ikev1trace").write_text("<v1/>\n")
         (self.log / "other.ikev2trace").write_text("<other/>\n")
         sec = self.fetch()
-        self.assertEqual(list(sec), ["clock_before", "tlist_before", "hostname", "clock", "version", "tlist", "ike", "cpstat",
+        self.assertEqual(list(sec), ["clock_before", "tlist_before", "hostname", "clock", "version",
+                                     "inbound_spi_before", "tlist", "ike", "cpstat",
                                      "routing", "communities", "inbound_spi", "gateways",
-                                     "addresses", "ikev2trace", "ikev1trace", "ikedlog"])
+                                     "addresses", "ikev2trace", "ikev1trace", "ikedlog", "fwlog"])
         self.assertEqual(sec["tlist"], "stub vpn tu tlist")
         self.assertEqual(sec["inbound_spi"], "stub fw tab -t inbound_SPI -u")
         self.assertEqual(set(sec["ikev2trace"].split()), {"<iked0/>", "<vpnd/>"})
@@ -216,7 +217,8 @@ echo "$(date +%s) $SAMPLE"
 
     def test_status_command_takes_one_sample(self):
         self.assertNotIn("sleep", REMOTE_SCRIPT)
-        self.assertNotIn("_before", REMOTE_SCRIPT)
+        self.assertNotIn("tlist_before", REMOTE_SCRIPT)
+        self.assertNotIn("clock_before", REMOTE_SCRIPT)
 
     def test_only_listing_forms_of_vpn_tu(self):
         for script in (diag_script(), diag_script(30), REMOTE_SCRIPT):
@@ -265,7 +267,7 @@ echo "$(date +%s) $SAMPLE"
         for name in ("iked0.ikev2trace", "iked0.ikev1trace", "iked0.elg"):
             (self.log / name).write_bytes(evil.encode())
         raw = fetch_diag(Target("gw", "u"), "Peer01")
-        self.assertEqual(raw.count(MARKER), 17)  # 16 sections and the end
+        self.assertEqual(raw.count(MARKER), 19)  # 18 sections and the end
         self.assertEqual(split_sections(raw)["tlist"], "stub vpn tu tlist")
 
     def test_non_utf8_log(self):
@@ -417,6 +419,15 @@ class DebugTests(GatewayCase):
         p.send_signal(signal.SIGSTOP)  # alive, but no trap or timer of its own can run
         self.assertTrue(self.wait_for(lambda: self.debug_calls() == START + STOP))
         self.assertIsNone(p.poll())
+
+    def test_a_call_counts_when_it_is_done(self):
+        """The watchdog runs on after a test has seen its last call. If the command was
+        still writing its logs then, it did so while the directory was being deleted."""
+        (self.tmp / "hook").write_text("sleep 0.3\n")
+        p = self.start(diag_script(1, margin=1))
+        p.send_signal(signal.SIGSTOP)
+        self.assertTrue(self.wait_for(lambda: self.debug_calls() == START + STOP, 15))
+        self.assertEqual(self.daemons_in_debug(), [])
 
     def test_watchdog_outlives_a_signal_to_the_process_group(self):
         p = subprocess.Popen(["bash", "-s"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,

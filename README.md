@@ -136,6 +136,33 @@ A peer can be `UP` while one of its subnets has no tunnel. The details then say 
 for example `1 of 2 subnet pairs up`. That is no fault if nothing has used the other
 pair yet. [When this is shown](docs/reference.md#subnet-pairs).
 
+### All your gateways in one table
+
+List your gateways once, in the [gateways file](docs/reference.md#live-view). This
+command makes it. It opens the live view; press `q` to leave:
+
+```
+cp-vpn tui 203.0.113.10 203.0.113.20 -u admin --save
+```
+
+From then on:
+
+```
+$ cp-vpn --all-gateways
+Gateways: 2   Peers up: 2/3   2026-11-07 01:40:31
+
+GATEWAY  STATUS  NAME      PEER           COMMUNITY   IKE    TUNNELS  SA EXPIRES
+-------  ------  --------  -------------  ----------  -----  -------  ----------
+gw-hq    UP      branch01  198.51.100.20  Branch-VPN  IKEv2  1        34m
+gw-east  DOWN    branch02  198.51.100.30  Branch-VPN  -      0        -
+gw-east  UP      branch01  198.51.100.20  Branch-VPN  IKEv2  1        51m
+```
+
+- It needs SSH keys, because it cannot ask for passwords.
+- A gateway that does not answer is listed under the table, and the others are still shown.
+- `--json`, `--watch`, `--peer` and `--ignore` work too.
+  [More about it](docs/reference.md#all-gateways).
+
 ## Find out why a tunnel is down
 
 Give `diagnose` the IP address of the remote VPN gateway:
@@ -178,8 +205,8 @@ and settings of the tunnel, but no keys. Read it before you send it.
 
 ### If the cause is unclear, use `--debug`
 
-Plain `diagnose` only reads what the gateway has already logged, which is often not
-enough. `--debug` records a new connection attempt:
+Plain `diagnose` only reads what the gateway has already logged. That often shows what
+failed, but not what the other side wanted. `--debug` records a new connection attempt:
 
 1. Run `cp-vpn diagnose 198.51.100.20 --debug 90`.
 2. When it says debug is on, send traffic through the tunnel, for example ping a
@@ -242,6 +269,34 @@ MAILTO=you@example.com
 
 [What counts as a change](docs/reference.md#changes-since-the-last-run).
 
+### Better alerts
+
+| Add | To |
+|---|---|
+| `--confirm 2` | report a change only when 2 checks in a row have seen it, so that a short outage sends no mail |
+| `--remind 4h` | be told again every 4 hours while a peer stays not up; also `30m` or `1d` |
+| `--why` | get the likely cause with the alert |
+| `--all-gateways` | check every gateway in the [gateways file](docs/reference.md#live-view) with one job, instead of naming one |
+
+All of them together:
+
+```
+*/5 * * * * $HOME/bin/cp-vpn --all-gateways -i $HOME/.ssh/cp_key --state $HOME/.cp-vpn-state.json --confirm 2 --remind 4h --why
+```
+
+The alert then looks like this:
+
+```
+gw-hq (203.0.113.10), 2026-11-07 01:45:02
+  branch01 (198.51.100.20): UP -> DOWN
+    Likely cause: IKE (phase 1) Diffie-Hellman group mismatch (offered here: AES-256, HMAC-SHA2-256, Group 19)
+```
+
+If nothing has failed, it says that the tunnel is probably just idle. If it cannot be sure, it
+says what is missing. `--why` only reads
+what the gateway has logged. If the gateway keeps no log of its own, because it logs to
+another server only, the cause is often not found. [The details](docs/reference.md#better-alerts).
+
 ### Show the changes in SmartLog
 
 Add `--cplog`, and each change is also written to the Check Point logs:
@@ -259,7 +314,7 @@ VPN tunnel to 198.51.100.20 (branch01) is DOWN, was UP. Community: Branch-VPN. G
 
 - The gateway needs the command `send_cplog`. We found it on R82.20 with build
   991592035 of the alerts package, but not on our R82 and R81.20 gateways. Without it,
-  `cp-vpn` says so once and exits with `2`.
+  `cp-vpn` says so once and exits with `2` on every run; with `--all-gateways`, only on the first.
 - The first run logs nothing: it only saves the status.
 - If `cp-vpn` cannot tell the address of your management server, it asks for it:
   `--cplog=192.0.2.50`, with the `=`.
@@ -274,7 +329,7 @@ cp-vpn tui                                              # from then on
 ```
 
 ```
-┌ cp-vpn 1.2.0 ───────────────────────────────────────────────────────────── refresh 10s  23:07:09 ┐
+┌ cp-vpn 1.3.0 ───────────────────────────────────────────────────────────── refresh 10s  23:07:09 ┐
 │  gw-01 ◐ 2/3   [gw-03 ● 2/2 debug ● 0:51]   gw-east ◐ 2/4                                        │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ gw-03 (ssh) R81.20 203.0.113.131  Peers 2/2  Domain 192.168.9.0/24  at 23:07:02                  │
@@ -371,14 +426,15 @@ The diagnosis of the file stays the same. Some details remain, so look at
 |---|---|---|---|
 | `0` | every configured peer is up | the peer is up | every configured peer is up |
 | `1` | at least one is not | it has a problem, or the cause is unclear | at least one is not up |
-| `2` | error, incomplete data, unknown `--peer`, or `--cplog` failed | error, or unknown peer | error |
+| `2` | error, incomplete data (with `--all-gateways`: from any gateway), unknown `--peer`, or `--cplog` failed | error, or unknown peer | error |
 
 All options: `cp-vpn --help`, `cp-vpn diagnose --help`, `cp-vpn tui --help`.
 
 ## Supported versions
 
 - Tested on Gaia R81.20, R82 and R82.20, and meant for R81.20 and later. The diagnosis
-  rules were checked against real failures on R82.20 only.
+  rules were checked against real failures, most of them on R82.20 only:
+  [what was tested where](docs/reference.md#limits).
 - Site-to-site VPNs with IPv4 only; remote-access users are just counted.
 - Not supported: management-only servers and VSX virtual systems.
 
