@@ -27,7 +27,19 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Test
-        run: python3 -m unittest discover -s tests -t .
+        run: |
+          # Each test file in a process of its own, four at a time; a failure is shown on the summary page.
+          mkdir logs
+          ls tests/test_*.py | xargs -n1 basename -s .py | xargs -P 4 -I{} sh -c \
+            'python3 -m unittest tests.{} > logs/{}.log 2>&1 && echo "ok {}" || { echo "FAILED {}"; touch logs/failed; }'
+          grep -h '^Ran ' logs/*.log
+          [ ! -e logs/failed ] || {
+            for f in $(grep -lE '^(FAILED|Traceback)' logs/*.log); do
+              cat "$f"
+              echo "::error title=$f::$(grep -A30 -E '^(FAIL|ERROR):' "$f" | head -c 3000 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')"
+            done
+            exit 1
+          }
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
