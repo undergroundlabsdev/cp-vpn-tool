@@ -378,6 +378,7 @@ os.replace = killed"""
         def swap(h):
             self.file.write_bytes(other)
             h.send_response(200)
+            h.send_header("Content-Length", str(len(body)))
             h.end_headers()
             h.wfile.write(body)
         self.server.files[FILE] = swap
